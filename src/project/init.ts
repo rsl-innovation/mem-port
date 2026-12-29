@@ -1,17 +1,19 @@
 /**
  * `mem-port init`: make a project keep its own memory.
  *
- * Three things, each safe to repeat: create `.mem-port/` and the caller's folder
+ * Four things, each safe to repeat: create `.mem-port/` and the caller's folder
  * in it, record their handle and search scope in `.claude/settings.local.json`,
- * and register a local-scope MCP entry for the project that tells the daemon
+ * install the CLI's Claude Code skill in the user's own folder, and register a local-scope MCP entry for the project that tells the daemon
  * where the project is. Claude Code's own CLI writes that entry, so this never
  * edits its config file directly.
  */
 import { execFile } from "node:child_process";
-import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { mkdir, realpath, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { isDeepStrictEqual, promisify } from "node:util";
+import { mcpEntries, readJson, type McpEntry } from "../client/mcpConfig.js";
+import { installSkill } from "../client/skill.js";
 import { CONFIG_FILE, FORMAT_VERSION, MEMORY_DIR, isHandle, isRealDirectory, toHandle } from "../db/project/layout.js";
 import { serverInstructions } from "../mcpClient.js";
 import {
@@ -35,17 +37,6 @@ export interface InitOptions {
   register: boolean;
 }
 
-interface McpEntry {
-  type?: string;
-  url?: string;
-  headers?: Record<string, string>;
-}
-
-interface McpConfig {
-  mcpServers?: Record<string, McpEntry>;
-  projects?: Record<string, { mcpServers?: Record<string, McpEntry> }>;
-}
-
 /** Git's answer, or undefined outside a repository or without git. */
 async function git(cwd: string, ...args: string[]): Promise<string | undefined> {
   try {
@@ -55,28 +46,11 @@ async function git(cwd: string, ...args: string[]): Promise<string | undefined> 
   }
 }
 
-async function readJson<T>(file: string): Promise<T | undefined> {
-  let raw: string;
-  try {
-    raw = await readFile(file, "utf-8");
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return undefined;
-    throw err;
-  }
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) throw new Error("not an object");
-    return parsed as T;
-  } catch {
-    throw new Error(`${file} is not a JSON object. Fix it and run "mem-port init" again.`);
-  }
-}
-
 /**
  * The directory Claude Code keys a local-scope entry by: the repository root,
  * and for a linked worktree the main checkout's.
  */
-async function projectRoot(dir: string, report: string[]): Promise<string> {
+export async function projectRoot(dir: string, report: string[]): Promise<string> {
   const start = await realpath(path.resolve(dir));
   const checkout = await git(start, "rev-parse", "--show-toplevel");
   const commonDir = await git(start, "rev-parse", "--path-format=absolute", "--git-common-dir");
@@ -92,6 +66,11 @@ async function projectRoot(dir: string, report: string[]): Promise<string> {
     report.push(`Using the repository root, ${root}: Claude Code keeps one MCP entry per repository.`);
   }
   return root;
+}
+
+/** HTTP headers carry ASCII only; the daemon decodes this. */
+export function projectDirHeader(root: string): string {
+  return /[^\x20-\x7e]|%/.test(root) ? encodeURI(root) : root;
 }
 
 async function createMemoryDir(root: string, handle: string, returning: boolean, report: string[]): Promise<void> {
@@ -121,11 +100,8 @@ async function createMemoryDir(root: string, handle: string, returning: boolean,
 
 async function register(root: string, options: InitOptions, report: string[]): Promise<void> {
   const name = options.serverName;
-  const claudeConfig = path.join(process.env.CLAUDE_CONFIG_DIR ?? os.homedir(), ".claude.json");
-  const config = await readJson<McpConfig>(claudeConfig);
-  const local = config?.projects?.[root]?.mcpServers?.[name];
-  const shared = (await readJson<McpConfig>(path.join(root, ".mcp.json")))?.mcpServers?.[name];
-  const base = local ?? shared ?? config?.mcpServers?.[name];
+  const { local, shared, user } = await mcpEntries(root, name);
+  const base = local ?? shared ?? user;
 
   if (base && base.type !== "http") {
     report.push(
@@ -152,8 +128,7 @@ async function register(root: string, options: InitOptions, report: string[]): P
     headers: {
       ...base?.headers,
       "library-id": libraryId,
-      // HTTP headers carry ASCII only; the daemon decodes this.
-      [PROJECT_DIR_HEADER]: /[^\x20-\x7e]|%/.test(root) ? encodeURI(root) : root,
+      [PROJECT_DIR_HEADER]: projectDirHeader(root),
     },
   };
 
@@ -236,6 +211,8 @@ export async function initProject(options: InitOptions): Promise<string[]> {
   if (inRepository && (await git(root, "check-ignore", path.relative(root, file))) === undefined) {
     report.push(`Warning: ${path.relative(root, file)} is not ignored by git. It is personal; add it to .gitignore.`);
   }
+
+  report.push(await installSkill());
 
   await register(root, options, report);
   return report;

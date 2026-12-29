@@ -55,6 +55,8 @@ export function combineStores({ libraryId, project, global }: Sides): LibrarySto
     libraryId,
     memories: {
       search: async (vector, filter) => byScore(await gather((s) => s.memories.search(vector, filter)), filter.limit),
+      list: async (filter) => merged(await gather((s) => s.memories.list(filter)), (row) => row.created_at, filter.limit),
+      getById: async (id) => (await sideOf(id)?.memories.getById(id)) ?? null,
       create: unsupported("memories.create"),
       update: unsupported("memories.update"),
       archive: unsupported("memories.archive"),
@@ -101,6 +103,12 @@ export function combineStores({ libraryId, project, global }: Sides): LibrarySto
     },
     entities: {
       detail: entityDetail,
+      // The same name on both sides is one entity; the global record knows its type.
+      list: async (filter) => {
+        const byName = new Map((await gather((s) => s.entities.list(filter))).map((row) => [row.name, row]));
+        const rows = [...byName.values()];
+        return (sides.length > 1 ? rows.sort((a, b) => a.name.localeCompare(b.name)) : rows).slice(0, filter.limit);
+      },
       resolveRefs: unsupported("entities.resolveRefs"),
       create: unsupported("entities.create"),
       update: unsupported("entities.update"),
@@ -111,7 +119,8 @@ export function combineStores({ libraryId, project, global }: Sides): LibrarySto
     episodes: {
       create: unsupported("episodes.create"),
       update: unsupported("episodes.update"),
-      list: unsupported("episodes.list"),
+      list: async (filter) => (global ? global.episodes.list(filter) : []),
+      getById: async (id) => (await global?.episodes.getById(id)) ?? null,
       listAll: unsupported("episodes.listAll"),
       hashIndex: unsupported("episodes.hashIndex"),
     },
@@ -119,6 +128,7 @@ export function combineStores({ libraryId, project, global }: Sides): LibrarySto
       addMentions: unsupported("graph.addMentions"),
       replaceMentions: unsupported("graph.replaceMentions"),
       relate: unsupported("graph.relate"),
+      mentionedBy: async (id) => (await sideOf(id)?.graph.mentionedBy(id)) ?? [],
       listMentions: unsupported("graph.listMentions"),
       listRelations: unsupported("graph.listRelations"),
     },

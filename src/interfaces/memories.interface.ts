@@ -53,3 +53,14 @@ export interface MemoryExportScope {
   /** Only memories created at or after this instant. */
   since?: IsoDateTime;
 }
+
+/** A row when browsing memories rather than searching them. */
+export type MemoryListing = Pick<Memory, "id" | "content" | "memory_type" | "importance" | "status" | "created_at">;
+
+export interface MemoryListFilter {
+  memory_types?: string[];
+  status?: string;
+  /** Only memories created at or after this instant. */
+  since?: IsoDateTime;
+  limit: number;
+}

@@ -1,6 +1,7 @@
 import type { SurrealQueryable } from "surrealdb";
 import type { Id } from "../../interfaces/common.interface.js";
 import type {
+  Episode,
   EpisodeListFilter,
   EpisodePatch,
   EpisodeRecord,
@@ -99,6 +100,24 @@ export class SurrealEpisodeStore implements EpisodeStore {
       source: row.source,
       occurred_at: toIso(row.occurred_at),
     }));
+  }
+
+  async getById(id: Id): Promise<Episode | null> {
+    if (!id.startsWith("episode:")) return null;
+    const [rows] = await this.q.query<[Array<EpisodeRow & { created_at: unknown }>]>(
+      `SELECT id, title, content, source, occurred_at, created_at FROM episode WHERE id = <record<episode>> $id`,
+      { id: toRecordId(id) }
+    );
+    const row = rows[0];
+    if (!row) return null;
+    return {
+      id: toId(row.id),
+      title: row.title,
+      content: row.content,
+      source: row.source,
+      occurred_at: toIso(row.occurred_at),
+      created_at: toIso(row.created_at),
+    };
   }
 
   async listAll(): Promise<EpisodeRecord[]> {

@@ -209,10 +209,11 @@ mem-port init
   alex-memory/   memories/  skills/  adrs/    <- a teammate's: read only
 ```
 
-Everyone writes only into their own folder, one YAML file per record, so two people never edit the same file and merges don't conflict. `init` does three things, and is safe to run again:
+Everyone writes only into their own folder, one YAML file per record, so two people never edit the same file and merges don't conflict. `init` does four things, and is safe to run again:
 
 - creates `.mem-port/` and your folder. Your handle comes from `git config user.name`; change it with `--user`, and use the same one on every machine.
 - records the handle and search scope in `.claude/settings.local.json`, which should stay out of git.
+- installs the Claude Code skill for [the CLI](#command-line) in your own `~/.claude/skills/`, not in the repository.
 - registers a local-scope MCP entry for this repository that adds a `project-dir` header to your existing `mem-port` connection, using `claude mcp add-json`. Restart Claude Code afterwards. With `--no-register` it prints the command instead.
 
 Then:
@@ -229,6 +230,31 @@ Limits worth knowing:
 - **Read-only is enforced by mem-port's tools, not the filesystem.** Handles are self-declared and anyone with the repository can edit the files, so review `.mem-port/` changes in pull requests like code. Never put secrets or personal information there.
 
 Other MCP clients can use it by sending `project-dir` (an absolute path), `project-user` and, optionally, `search-scope` headers.
+
+## Command line
+
+The MCP tools are built for recall. The `mem-port` command is for browsing: listing everything of a kind, opening a record by id, and following links. It talks to the running daemon.
+
+```bash
+mem-port stats                              # how much of each kind there is
+mem-port search "why the daemon is local"   # by meaning; --type memory|adr|skill
+mem-port list adrs --status accepted        # also: memories, skills, episodes, entities
+mem-port show ADR-0007                      # or a record id, or a skill name
+mem-port entity checkout-service            # everything linked to it
+mem-port save memory "Deploys go out on Tuesdays" --entity checkout-service
+mem-port forget memory:abc123               # archives; --hard deletes
+mem-port relate Alice leads checkout-service
+```
+
+`mem-port --help` lists every option. Add `--json` for the full data.
+
+- **No setup needed** if Claude Code already has the `mem-port` server: the library-id and address come from there. Otherwise pass `--library-id` or set `MEM_PORT_LIBRARY_ID`, and `MEM_PORT_URL` for a daemon elsewhere. With authentication on, set `MEM_PORT_API_KEY`.
+- **In a project with `.mem-port/`**, reads include its records and saves go to it, as over MCP. `--global` leaves the project out.
+- **A read-only connection stays read-only** from the shell.
+
+**For Claude Code**, `mem-port init` installs a skill that teaches Claude these commands. One run in any project makes it available in all of them. The skill lets the commands that read run without a permission prompt; `save`, `forget` and `relate` still ask. Because reads are unprompted, `--url` only accepts a local address or one already in your Claude Code setup.
+
+`list` and `stats` need a daemon from the same release as the command, so restart the daemon after upgrading.
 
 ## Porting memory between machines
 

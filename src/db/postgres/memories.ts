@@ -1,7 +1,10 @@
 import type { Id, Vector } from "../../interfaces/common.interface.js";
 import type {
+  Memory,
   MemoryExportScope,
   MemoryHit,
+  MemoryListFilter,
+  MemoryListing,
   MemoryPatch,
   MemoryRecord,
   MemorySearchFilter,
@@ -9,7 +12,7 @@ import type {
 } from "../../interfaces/memories.interface.js";
 import type { MemoryStore } from "../../interfaces/store.interface.js";
 import { hashRow } from "../../port/contentHash.js";
-import { fromVectorLiteral, toId, toUuid, toVectorLiteral } from "./map.js";
+import { fromVectorLiteral, toId, toIso, toUuid, toVectorLiteral } from "./map.js";
 import type { Queryable } from "./queryable.js";
 
 export class PostgresMemoryStore implements MemoryStore {
@@ -103,6 +106,59 @@ export class PostgresMemoryStore implements MemoryStore {
       importance: Number(r.importance),
       score: Number(r.score),
     }));
+  }
+
+  async list(filter: MemoryListFilter): Promise<MemoryListing[]> {
+    const conditions: string[] = [];
+    const values: unknown[] = [];
+    const add = (sql: string, value: unknown) => {
+      values.push(value);
+      conditions.push(sql.replace("?", `$${values.length}`));
+    };
+
+    if (filter.status !== undefined) add("status = ?", filter.status);
+    if (filter.memory_types && filter.memory_types.length > 0) add("memory_type = ANY(?)", filter.memory_types);
+    if (filter.since) add("created_at >= ?", filter.since);
+
+    const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+    values.push(filter.limit);
+
+    const { rows } = await this.q.query<Record<string, unknown>>(
+      `SELECT id, content, memory_type, importance, status, created_at FROM ${this.s}.memory
+       ${where} ORDER BY created_at DESC LIMIT $${values.length}`,
+      values
+    );
+
+    return rows.map((r) => ({
+      id: toId("memory", r.id as string),
+      content: r.content as string,
+      memory_type: r.memory_type as string,
+      importance: Number(r.importance),
+      status: r.status as string,
+      created_at: toIso(r.created_at),
+    }));
+  }
+
+  async getById(id: Id): Promise<Memory | null> {
+    const uuid = id.startsWith("memory:") ? toUuid(id) : null;
+    if (!uuid) return null;
+    const { rows } = await this.q.query<Record<string, unknown>>(
+      `SELECT id, content, memory_type, importance, status, source_episode, created_at, updated_at
+       FROM ${this.s}.memory WHERE id = $1`,
+      [uuid]
+    );
+    const r = rows[0];
+    if (!r) return null;
+    return {
+      id: toId("memory", r.id as string),
+      content: r.content as string,
+      memory_type: r.memory_type as string,
+      importance: Number(r.importance),
+      status: r.status as string,
+      source_episode_id: r.source_episode === null ? undefined : toId("episode", r.source_episode as string),
+      created_at: toIso(r.created_at),
+      updated_at: toIso(r.updated_at),
+    };
   }
 
   async listAll(scope?: MemoryExportScope): Promise<MemoryRecord[]> {

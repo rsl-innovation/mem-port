@@ -62,3 +62,11 @@ export type EntityPatch = Partial<Pick<Entity, "name" | "entity_type" | "summary
 
 /** How an entity is looked up: by record id, or by its unique-ish name. */
 export type EntityLookup = { id: Id } | { name: string };
+
+/** A row when browsing entities. */
+export type EntityListing = Pick<Entity, "id" | "name" | "entity_type" | "summary">;
+
+export interface EntityListFilter {
+  entity_type?: string;
+  limit: number;
+}

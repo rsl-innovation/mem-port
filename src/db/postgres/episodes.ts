@@ -1,5 +1,6 @@
 import type { Id } from "../../interfaces/common.interface.js";
 import type {
+  Episode,
   EpisodeListFilter,
   EpisodePatch,
   EpisodeRecord,
@@ -77,6 +78,25 @@ export class PostgresEpisodeStore implements EpisodeStore {
       source: r.source as string,
       occurred_at: toIso(r.occurred_at),
     }));
+  }
+
+  async getById(id: Id): Promise<Episode | null> {
+    const uuid = id.startsWith("episode:") ? toUuid(id) : null;
+    if (!uuid) return null;
+    const { rows } = await this.q.query<Record<string, unknown>>(
+      `SELECT id, title, content, source, occurred_at, created_at FROM ${this.s}.episode WHERE id = $1`,
+      [uuid]
+    );
+    const r = rows[0];
+    if (!r) return null;
+    return {
+      id: toId("episode", r.id as string),
+      title: r.title as string,
+      content: r.content as string,
+      source: r.source as string,
+      occurred_at: toIso(r.occurred_at),
+      created_at: toIso(r.created_at),
+    };
   }
 
   async listAll(): Promise<EpisodeRecord[]> {

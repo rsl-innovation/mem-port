@@ -4,6 +4,7 @@ import type { StoreProvider } from "../interfaces/provider.interface.js";
 import type { ProjectContext } from "../project/context.js";
 import { VERSION } from "../version.js";
 import { registerAppUi } from "./apps.js";
+import { registerBrowseTools } from "./tools/browse.js";
 import { registerSaveMemory } from "./tools/saveMemory.js";
 import { registerSearchMemory } from "./tools/searchMemory.js";
 import { registerSaveEpisode } from "./tools/saveEpisode.js";
@@ -108,6 +109,8 @@ export interface ServerOptions {
    * it could still exist.
    */
   readOnly?: boolean;
+  /** Add the listing tools the CLI uses. See tools/browse.ts. */
+  cliTools?: boolean;
 }
 
 export function buildServer(deps: ServerDeps, options: ServerOptions = {}): McpServer {
@@ -132,6 +135,7 @@ export function buildServer(deps: ServerDeps, options: ServerOptions = {}): McpS
   registerSearchAdrs(server, deps);
   registerListAdrs(server, deps);
   registerGetAdr(server, deps);
+  if (options.cliTools) registerBrowseTools(server, deps);
 
   if (readOnly) return server;
 

@@ -2,7 +2,7 @@ type TextBlock = { type: "text"; text: string };
 
 /**
  * A tool result's content is a list of blocks, not necessarily one text block.
- * The CLI only calls export/import, which return text alone today, but reading
+ * The tools the CLI calls return text alone today, but reading
  * by type rather than by index keeps that assumption from being load-bearing.
  */
 type ResourceBlock = { type: "resource"; resource: { uri: string; mimeType: string; text: string } };
@@ -31,7 +31,10 @@ async function rpc<T>(url: string, headers: Record<string, string>, method: stri
   });
 
   if (!res.ok) {
-    throw new Error(`mem-port daemon returned HTTP ${res.status}`);
+    const body = (await res.json().catch(() => undefined)) as { error?: unknown } | undefined;
+    const reason = typeof body?.error === "string" ? `: ${body.error}` : "";
+    const hint = res.status === 401 ? " (set MEM_PORT_API_KEY)" : "";
+    throw new Error(`mem-port daemon returned HTTP ${res.status}${reason}${hint}`);
   }
 
   const text = await res.text();
@@ -58,22 +61,25 @@ export async function serverInstructions(url: string, headers: Record<string, st
 }
 
 /**
- * A minimal MCP-over-HTTP client for the CLI's export/import subcommands.
+ * A minimal MCP-over-HTTP client for the CLI's subcommands.
  * Talks to a running `mem-port serve` daemon exactly like any other MCP
  * client would, over the same Streamable HTTP endpoint with the same
  * library-id header — no separate DB access path for the CLI.
+ *
+ * `target` is a port on this machine, or a full endpoint URL.
  */
 export async function callTool(
-  port: number,
+  target: number | string,
   libraryId: string,
   name: string,
   args: Record<string, unknown>,
   headers: Record<string, string> = {}
 ): Promise<ToolCallResult> {
+  const url = typeof target === "number" ? `http://127.0.0.1:${target}/mcp` : target;
   let result: ToolCallResult;
   try {
     result = await rpc<ToolCallResult>(
-      `http://127.0.0.1:${port}/mcp`,
+      url,
       { "library-id": libraryId, ...headers },
       "tools/call",
       { name, arguments: args }
@@ -81,7 +87,7 @@ export async function callTool(
   } catch (err) {
     // fetch reports every network failure as a TypeError.
     if (err instanceof TypeError) {
-      throw new Error(`Couldn't reach mem-port daemon on port ${port}. Is it running? (npx mem-port serve)`);
+      throw new Error(`Couldn't reach mem-port daemon at ${url}. Is it running? (mem-port serve)`);
     }
     throw err;
   }

@@ -13,8 +13,8 @@
 import type { EmbeddingProvider } from "../../embeddings/provider.js";
 import type { AdrDetail, AdrHit, AdrListFilter, AdrPatch, AdrSearchFilter, AdrSummary, NewAdr } from "../../interfaces/adrs.interface.js";
 import type { EntityRef, Id, Vector } from "../../interfaces/common.interface.js";
-import type { EntityDetail, EntityLookup } from "../../interfaces/entities.interface.js";
-import type { MemoryHit, MemoryPatch, MemorySearchFilter, NewMemory } from "../../interfaces/memories.interface.js";
+import type { EntityDetail, EntityListFilter, EntityListing, EntityLookup } from "../../interfaces/entities.interface.js";
+import type { Memory, MemoryHit, MemoryListFilter, MemoryListing, MemoryPatch, MemorySearchFilter, NewMemory } from "../../interfaces/memories.interface.js";
 import type { NewSkill, SkillDetail, SkillHit, SkillIdentity, SkillListFilter, SkillPatch, SkillSearchFilter, SkillSummary } from "../../interfaces/skills.interface.js";
 import type { AdrStore, EntityStore, GraphStore, LibraryStore, MemoryStore, SkillStore } from "../../interfaces/store.interface.js";
 import { formatAdrNumber } from "../../mcp/format.js";
@@ -182,6 +182,41 @@ class ProjectMemoryStore implements MemoryStore {
       importance: row.data.importance,
       score,
     }));
+  }
+
+  async list(filter: MemoryListFilter): Promise<MemoryListing[]> {
+    return (await this.files.loadAll("memory"))
+      .filter(
+        ({ data }) =>
+          (filter.status === undefined || data.status === filter.status) &&
+          (!filter.memory_types?.length || filter.memory_types.includes(data.memory_type)) &&
+          (filter.since === undefined || Date.parse(data.created_at) >= Date.parse(filter.since))
+      )
+      .sort((a, b) => newest(a.data.created_at, b.data.created_at))
+      .slice(0, filter.limit)
+      .map(({ id, data }) => ({
+        id,
+        content: data.content,
+        memory_type: data.memory_type,
+        importance: data.importance,
+        status: data.status,
+        created_at: data.created_at,
+      }));
+  }
+
+  async getById(id: Id): Promise<Memory | null> {
+    const row = await this.files.load("memory", id);
+    if (!row) return null;
+    const { data } = row;
+    return {
+      id: row.id,
+      content: data.content,
+      memory_type: data.memory_type,
+      importance: data.importance,
+      status: data.status,
+      created_at: data.created_at,
+      updated_at: data.updated_at,
+    };
   }
 
   listAll = unsupported("memories.listAll");
@@ -506,6 +541,22 @@ class ProjectEntityStore implements EntityStore {
     };
   }
 
+  /** Every name the live records concern. */
+  async list(filter: EntityListFilter): Promise<EntityListing[]> {
+    // Files carry names only, so every project entity is a "concept".
+    if (filter.entity_type !== undefined && filter.entity_type !== "concept") return [];
+
+    const records = [
+      ...(await this.files.loadAll("memory")).filter((row) => row.data.status === "active"),
+      ...(await this.files.loadAll("skill")).filter((row) => row.data.status === "active"),
+      ...(await this.files.loadAll("adr")).filter((row) => !row.data.archived),
+    ];
+    return [...new Set(records.flatMap((row) => row.data.entities))]
+      .sort((a, b) => a.localeCompare(b))
+      .slice(0, filter.limit)
+      .map((name) => ({ id: `${ENTITY_PREFIX}${name}`, name, entity_type: "concept" }));
+  }
+
   create = unsupported("entities.create");
   update = unsupported("entities.update");
   get = unsupported("entities.get");
@@ -532,6 +583,12 @@ class ProjectGraphStore implements GraphStore {
     return this.setMentions(fromId, () => names);
   }
 
+  async mentionedBy(fromId: Id): Promise<EntityRef[]> {
+    const kind = parseProjectId(fromId)?.kind;
+    const row = kind ? await this.files.load(kind, fromId) : null;
+    return row ? entityRefs([...row.data.entities].sort((a, b) => a.localeCompare(b))) : [];
+  }
+
   relate = unsupported("graph.relate");
   listMentions = unsupported("graph.listMentions");
   listRelations = unsupported("graph.listRelations");
@@ -550,6 +607,7 @@ export function createProjectStore(options: ProjectStoreOptions): LibraryStore {
       create: unsupported("episodes.create"),
       update: unsupported("episodes.update"),
       list: unsupported("episodes.list"),
+      getById: unsupported("episodes.getById"),
       listAll: unsupported("episodes.listAll"),
       hashIndex: unsupported("episodes.hashIndex"),
     },

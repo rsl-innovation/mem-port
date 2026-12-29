@@ -77,6 +77,8 @@ async function call(port: number, tool: string, args: unknown): Promise<string> 
       "content-type": "application/json",
       accept: "application/json, text/event-stream",
       "library-id": LIB,
+      // Adds the CLI's listing tools; changes nothing about the others.
+      "cli-tools": "1",
     },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: tool, arguments: args } }),
   });
@@ -135,6 +137,8 @@ async function seed(port: number): Promise<void> {
     to_entity: "checkout-service",
     relation_type: "leads",
   });
+  // Mixed case, where the two engines' own collations would disagree.
+  await call(port, "save_memory", { content: "Zed and billing share a queue", entity_refs: ["Zed", "billing"] });
 }
 
 const READS: Array<[string, unknown]> = [
@@ -150,6 +154,14 @@ const READS: Array<[string, unknown]> = [
   ["search_adrs", { query: "how do we isolate tenants" }],
   ["get_adr", { number: 1 }],
   ["get_adr", { number: 2 }],
+  ["browse_list", { kind: "memories" }],
+  ["browse_list", { kind: "memories", type: "fact", since: "2000-01-01", limit: 1, offset: 1 }],
+  ["browse_list", { kind: "adrs" }],
+  ["browse_list", { kind: "skills" }],
+  ["browse_list", { kind: "episodes" }],
+  ["browse_list", { kind: "entities" }],
+  ["browse_list", { kind: "entities", type: "concept", limit: 2 }],
+  ["browse_stats", {}],
 ];
 
 /** Boot a daemon on one driver, seed it, capture every read, shut it down. */
@@ -168,6 +180,12 @@ async function runDriver(port: number, env: Record<string, string | undefined>):
     await seed(port);
     const out: string[] = [];
     for (const [tool, args] of READS) out.push(mask(await call(port, tool, args)));
+    // Opened by id, which only the driver that minted it knows.
+    for (const kind of ["memories", "episodes"]) {
+      for (const { id } of JSON.parse(await call(port, "browse_list", { kind })).items) {
+        out.push(mask(await call(port, "browse_get", { id })));
+      }
+    }
     return out;
   } finally {
     if (server) await new Promise<void>((r) => server!.close(() => r()));
@@ -274,8 +292,9 @@ describe.skipIf(!hasDocker)("SurrealDB and Postgres are interchangeable", () => 
     const postgres = await runDriver(18811, { MEM_PORT_DB_URL: PG_URL, MEM_PORT_STORE: undefined });
 
     expect(postgres).toHaveLength(surreal.length);
-    for (const [i, [tool, args]] of READS.entries()) {
-      expect(postgres[i], `${tool} ${JSON.stringify(args)} differs between drivers`).toBe(surreal[i]);
+    for (const [i, output] of surreal.entries()) {
+      const what = READS[i] ? `${READS[i][0]} ${JSON.stringify(READS[i][1])}` : "browse_get";
+      expect(postgres[i], `${what} differs between drivers`).toBe(output);
     }
   }, 300_000);
 

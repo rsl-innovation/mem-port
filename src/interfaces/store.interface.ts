@@ -1,13 +1,16 @@
-import type { Id, Vector } from "./common.interface.js";
+import type { EntityRef, Id, Vector } from "./common.interface.js";
 import type {
   Entity,
   EntityDetail,
+  EntityListFilter,
+  EntityListing,
   EntityLookup,
   EntityPatch,
   EntityRecord,
   NewEntity,
 } from "./entities.interface.js";
 import type {
+  Episode,
   EpisodeListFilter,
   EpisodePatch,
   EpisodeRecord,
@@ -15,8 +18,11 @@ import type {
   NewEpisode,
 } from "./episodes.interface.js";
 import type {
+  Memory,
   MemoryExportScope,
   MemoryHit,
+  MemoryListFilter,
+  MemoryListing,
   MemoryPatch,
   MemoryRecord,
   MemorySearchFilter,
@@ -132,6 +138,9 @@ export interface MemoryStore {
   archive(id: Id): Promise<void>;
   remove(id: Id): Promise<void>;
   search(vector: Vector, filter: MemorySearchFilter): Promise<MemoryHit[]>;
+  /** Newest first, archived ones included unless `status` narrows it. */
+  list(filter: MemoryListFilter): Promise<MemoryListing[]>;
+  getById(id: Id): Promise<Memory | null>;
   listAll(scope?: MemoryExportScope): Promise<MemoryRecord[]>;
   hashIndex(): Promise<Map<string, Id>>;
 }
@@ -140,6 +149,7 @@ export interface EpisodeStore {
   create(input: NewEpisode): Promise<Id>;
   update(id: Id, patch: EpisodePatch): Promise<void>;
   list(filter: EpisodeListFilter): Promise<EpisodeSummary[]>;
+  getById(id: Id): Promise<Episode | null>;
   listAll(): Promise<EpisodeRecord[]>;
   hashIndex(): Promise<Map<string, Id>>;
 }
@@ -161,6 +171,8 @@ export interface EntityStore {
   get(lookup: EntityLookup): Promise<Entity | null>;
   /** One entity with everything that points at it, in as few round trips as the driver can manage. */
   detail(lookup: EntityLookup): Promise<EntityDetail | null>;
+  /** Ordered by name. */
+  list(filter: EntityListFilter): Promise<EntityListing[]>;
 
   listAll(): Promise<EntityRecord[]>;
   /** `${name}::${entity_type}` -> id, for import's dedupe. */
@@ -208,6 +220,9 @@ export interface GraphStore {
   /** Replace the source's outbound mentions wholesale. Inbound edges are untouched. */
   replaceMentions(fromId: Id, entityIds: Id[]): Promise<void>;
   relate(fromId: Id, toId: Id, relation: NewRelation): Promise<Id>;
+
+  /** The entities one record mentions, ordered by name. */
+  mentionedBy(fromId: Id): Promise<EntityRef[]>;
 
   listMentions(): Promise<MentionEdge[]>;
   listRelations(): Promise<RelationEdge[]>;

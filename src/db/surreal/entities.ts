@@ -3,6 +3,8 @@ import type { Id } from "../../interfaces/common.interface.js";
 import type {
   Entity,
   EntityDetail,
+  EntityListFilter,
+  EntityListing,
   EntityLookup,
   EntityPatch,
   EntityRecord,
@@ -143,6 +145,18 @@ export class SurrealEntityStore implements EntityStore {
         relation_type: r.relation_type,
       })),
     };
+  }
+
+  async list(filter: EntityListFilter): Promise<EntityListing[]> {
+    const where = filter.entity_type === undefined ? "" : "WHERE entity_type = $entity_type";
+    const [rows] = await this.q.query<[EntityRow[]]>(`SELECT id, name, entity_type, summary FROM entity ${where}`, {
+      entity_type: filter.entity_type,
+    });
+    // Sorted here, not in the query, so both drivers order names by the same rules.
+    return rows
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .slice(0, filter.limit)
+      .map((row) => ({ id: toId(row.id), name: row.name, entity_type: row.entity_type, summary: row.summary }));
   }
 
   async listAll(): Promise<EntityRecord[]> {

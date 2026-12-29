@@ -2,6 +2,8 @@ import type { Id } from "../../interfaces/common.interface.js";
 import type {
   Entity,
   EntityDetail,
+  EntityListFilter,
+  EntityListing,
   EntityLookup,
   EntityPatch,
   EntityRecord,
@@ -160,6 +162,21 @@ export class PostgresEntityStore implements EntityStore {
         relation_type: x.relation_type,
       })),
     };
+  }
+
+  async list(filter: EntityListFilter): Promise<EntityListing[]> {
+    const values: unknown[] = filter.entity_type === undefined ? [] : [filter.entity_type];
+    const where = values.length ? "WHERE entity_type = $1" : "";
+
+    const { rows } = await this.q.query<EntityRow>(
+      `SELECT id, name, entity_type, summary FROM ${this.s}.entity ${where}`,
+      values
+    );
+    // Sorted here, not in SQL, so both drivers order names by the same rules.
+    return rows
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .slice(0, filter.limit)
+      .map((r) => ({ id: toId("entity", r.id), name: r.name, entity_type: r.entity_type, summary: fromNullable(r.summary) }));
   }
 
   async listAll(): Promise<EntityRecord[]> {

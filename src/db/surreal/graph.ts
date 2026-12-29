@@ -1,5 +1,5 @@
 import type { SurrealQueryable } from "surrealdb";
-import type { Id } from "../../interfaces/common.interface.js";
+import type { EntityRef, Id } from "../../interfaces/common.interface.js";
 import type { MentionEdge, NewRelation, RelationEdge } from "../../interfaces/graph.interface.js";
 import type { GraphStore } from "../../interfaces/store.interface.js";
 import { toId, toRecordId } from "./map.js";
@@ -39,6 +39,14 @@ export class SurrealGraphStore implements GraphStore {
       }
     );
     return toId(created[0].id);
+  }
+
+  async mentionedBy(fromId: Id): Promise<EntityRef[]> {
+    const [rows] = await this.q.query<[Array<{ id: unknown; name: string }>]>(
+      `SELECT out.id AS id, out.name AS name FROM mentions WHERE in = $from`,
+      { from: toRecordId(fromId) }
+    );
+    return rows.map((row) => ({ id: toId(row.id), name: row.name })).sort((a, b) => a.name.localeCompare(b.name));
   }
 
   async listMentions(): Promise<MentionEdge[]> {

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
+import { COMMANDS, COMMAND_USAGE, runCommand, type Command } from "./client/commands.js";
 import { startDaemon } from "./daemon.js";
 import { loadEnvFile } from "./env.js";
 import { callTool, firstText } from "./mcpClient.js";
@@ -12,7 +13,10 @@ const USAGE = `Usage:
   mem-port import --library-id <id> --in <path> [--mode merge|overwrite] [--on-conflict skip|update] [--dry-run] [--port <port>]
   mem-port init [<project dir>] [--user <handle>] [--search-scope both|project|global] [--library-id <id>] [--port <port>]
                 [--name <mcp server name>] [--no-register]
-  mem-port --version`;
+  mem-port --version
+
+Browse and edit a library through the running daemon:
+${COMMAND_USAGE}`;
 
 async function main(): Promise<void> {
   const [, , command, ...rest] = process.argv;
@@ -21,6 +25,13 @@ async function main(): Promise<void> {
     case "--version":
     case "-v": {
       console.log(VERSION);
+      break;
+    }
+
+    case "--help":
+    case "-h":
+    case "help": {
+      console.log(USAGE);
       break;
     }
 
@@ -123,6 +134,10 @@ async function main(): Promise<void> {
     }
 
     default:
+      if ((COMMANDS as readonly string[]).includes(command)) {
+        console.log(await runCommand(command as Command, rest));
+        break;
+      }
       console.error(`Unknown command: ${command}`);
       console.error(USAGE);
       process.exit(1);

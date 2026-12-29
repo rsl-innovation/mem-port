@@ -12,6 +12,8 @@ import { buildServer, type ServerDeps } from "./mcp/buildServer.js";
 import { readOnlyRequested } from "./mcp/readOnly.js";
 import { LocalEmbeddingProvider } from "./embeddings/localProvider.js";
 import { resolveProjectContext } from "./project/context.js";
+import { headerFlag } from "./mcp/format.js";
+import { CLI_TOOLS_HEADER } from "./mcp/tools/browse.js";
 
 const MCP_PATH = "/mcp";
 
@@ -233,7 +235,10 @@ async function handleMcpRequest(
   try {
     // Anywhere else, a client-named path would be a path on someone else's machine.
     const project = isLocalOnly(config) ? await resolveProjectContext(req.headers) : undefined;
-    const server = buildServer({ ...deps, project }, { readOnly: admission.readOnly });
+    const server = buildServer(
+      { ...deps, project },
+      { readOnly: admission.readOnly, cliTools: headerFlag(req.headers, CLI_TOOLS_HEADER, [], false) }
+    );
 
     res.on("close", () => {
       void transport.close();

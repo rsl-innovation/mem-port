@@ -1,4 +1,4 @@
-import type { Id } from "../../interfaces/common.interface.js";
+import type { EntityRef, Id } from "../../interfaces/common.interface.js";
 import type { MentionEdge, NewRelation, RelationEdge } from "../../interfaces/graph.interface.js";
 import type { GraphStore } from "../../interfaces/store.interface.js";
 import { toId, toUuid } from "./map.js";
@@ -52,6 +52,20 @@ export class PostgresGraphStore implements GraphStore {
       [toUuid(fromId), toUuid(toId_), relation.relation_type, JSON.stringify(relation.attributes ?? {})]
     );
     return toId("relates_to", rows[0].id);
+  }
+
+  async mentionedBy(fromId: Id): Promise<EntityRef[]> {
+    const fromUuid = toUuid(fromId);
+    const fromTable = tableOf(fromId);
+    if (!fromUuid || !fromTable) return [];
+
+    const { rows } = await this.q.query<{ id: string; name: string }>(
+      `SELECT e.id, e.name FROM ${this.s}.mentions m JOIN ${this.s}.entity e ON e.id = m.to_id
+       WHERE m.from_table = $1 AND m.from_id = $2`,
+      [fromTable, fromUuid]
+    );
+    // Sorted here, not in SQL, so both drivers order names by the same rules.
+    return rows.map((r) => ({ id: toId("entity", r.id), name: r.name })).sort((a, b) => a.name.localeCompare(b.name));
   }
 
   async listMentions(): Promise<MentionEdge[]> {
