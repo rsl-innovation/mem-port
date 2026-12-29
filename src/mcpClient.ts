@@ -17,6 +17,46 @@ export function firstText(result: ToolCallResult): string | undefined {
   return result.content.find((block): block is TextBlock => block.type === "text")?.text;
 }
 
+interface RpcResponse<T> {
+  error?: { message: string };
+  result?: T;
+}
+
+/** One JSON-RPC exchange with the daemon, which answers as JSON or as a single SSE event. */
+async function rpc<T>(url: string, headers: Record<string, string>, method: string, params: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...headers },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`mem-port daemon returned HTTP ${res.status}`);
+  }
+
+  const text = await res.text();
+  const dataLine = text.split("\n").find((line) => line.startsWith("data: "));
+  const payload = JSON.parse(dataLine ? dataLine.slice("data: ".length) : text) as RpcResponse<T>;
+
+  if (payload.error) {
+    throw new Error(`MCP error: ${payload.error.message}`);
+  }
+  if (!payload.result) {
+    throw new Error("Malformed MCP response: missing result");
+  }
+  return payload.result;
+}
+
+/** What the daemon at `url` tells a client connecting with these headers. */
+export async function serverInstructions(url: string, headers: Record<string, string>): Promise<string> {
+  const result = await rpc<{ instructions?: string }>(url, headers, "initialize", {
+    protocolVersion: "2025-03-26",
+    capabilities: {},
+    clientInfo: { name: "mem-port-cli", version: "0" },
+  });
+  return result.instructions ?? "";
+}
+
 /**
  * A minimal MCP-over-HTTP client for the CLI's export/import subcommands.
  * Talks to a running `mem-port serve` daemon exactly like any other MCP
@@ -27,43 +67,27 @@ export async function callTool(
   port: number,
   libraryId: string,
   name: string,
-  args: Record<string, unknown>
+  args: Record<string, unknown>,
+  headers: Record<string, string> = {}
 ): Promise<ToolCallResult> {
-  let res: Response;
+  let result: ToolCallResult;
   try {
-    res = await fetch(`http://127.0.0.1:${port}/mcp`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        accept: "application/json, text/event-stream",
-        "library-id": libraryId,
-      },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
-    });
-  } catch {
-    throw new Error(`Couldn't reach mem-port daemon on port ${port}. Is it running? (npx mem-port serve)`);
+    result = await rpc<ToolCallResult>(
+      `http://127.0.0.1:${port}/mcp`,
+      { "library-id": libraryId, ...headers },
+      "tools/call",
+      { name, arguments: args }
+    );
+  } catch (err) {
+    // fetch reports every network failure as a TypeError.
+    if (err instanceof TypeError) {
+      throw new Error(`Couldn't reach mem-port daemon on port ${port}. Is it running? (npx mem-port serve)`);
+    }
+    throw err;
   }
 
-  if (!res.ok) {
-    throw new Error(`mem-port daemon returned HTTP ${res.status}`);
+  if (result.isError) {
+    throw new Error(`Tool error: ${firstText(result)}`);
   }
-
-  const text = await res.text();
-  const dataLine = text.split("\n").find((line) => line.startsWith("data: "));
-  const payload = JSON.parse(dataLine ? dataLine.slice("data: ".length) : text) as {
-    error?: { message: string };
-    result?: ToolCallResult;
-  };
-
-  if (payload.error) {
-    throw new Error(`MCP error: ${payload.error.message}`);
-  }
-  if (!payload.result) {
-    throw new Error("Malformed MCP response: missing result");
-  }
-  if (payload.result.isError) {
-    throw new Error(`Tool error: ${firstText(payload.result)}`);
-  }
-
-  return payload.result;
+  return result;
 }

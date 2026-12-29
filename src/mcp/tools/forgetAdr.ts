@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { resolveLibrary } from "../resolveLibrary.js";
 import type { ServerDeps } from "../buildServer.js";
+import { resolveForRecord } from "../resolveProject.js";
 
 export function registerForgetAdr(server: McpServer, deps: ServerDeps): void {
   server.registerTool(
@@ -20,7 +20,7 @@ export function registerForgetAdr(server: McpServer, deps: ServerDeps): void {
       },
     },
     async (args, extra) => {
-      const store = await resolveLibrary(extra, deps.store);
+      const store = await resolveForRecord(extra, deps, args.adr_id);
 
       if (args.hard) {
         // Clear inbound supersede links first, or the delete leaves newer ADRs

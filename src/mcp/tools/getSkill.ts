@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { resolveLibrary } from "../resolveLibrary.js";
 import type { ServerDeps } from "../buildServer.js";
+import { originFields, originLabel, resolveForRead } from "../resolveProject.js";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { appToolMeta } from "../apps.js";
 import { captionOf, detailResult, formatTags, formatWhen } from "../view.js";
@@ -32,7 +32,7 @@ export function registerGetSkill(server: McpServer, deps: ServerDeps): void {
         };
       }
 
-      const store = await resolveLibrary(extra, deps.store);
+      const store = await resolveForRead(extra, deps);
 
       // A name resolves to the LIVE skill only, or a superseded procedure could
       // come back reading as current. Reaching an archived version stays
@@ -58,6 +58,7 @@ export function registerGetSkill(server: McpServer, deps: ServerDeps): void {
         created_at: skill.created_at,
         updated_at: skill.updated_at,
         mentioned_entities: skill.mentioned_entities,
+        ...originFields(deps, skill.id),
       };
 
       return detailResult(extra, result, {
@@ -69,7 +70,7 @@ export function registerGetSkill(server: McpServer, deps: ServerDeps): void {
           { label: "Procedure", value: result.content },
           { label: "Tags", value: formatTags(result.tags) },
           { label: "Mentions", value: result.mentioned_entities.map((e) => e.name).join(", ") },
-          { label: "Recorded", value: captionOf([result.source, result.status, formatWhen(result.updated_at)]) },
+          { label: "Recorded", value: captionOf([result.source, result.status, formatWhen(result.updated_at), originLabel(deps, result.id)]) },
         ],
       });
     }

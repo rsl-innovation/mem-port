@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { resolveLibrary } from "../resolveLibrary.js";
 import type { ServerDeps } from "../buildServer.js";
+import { originFields, originLabel, resolveForRead } from "../resolveProject.js";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { appToolMeta } from "../apps.js";
 import { captionOf, formatScore, formatTags, listResult } from "../view.js";
@@ -37,7 +37,7 @@ export function registerSearchSkills(server: McpServer, deps: ServerDeps): void 
       },
     },
     async (args, extra) => {
-      const store = await resolveLibrary(extra, deps.store);
+      const store = await resolveForRead(extra, deps);
       const queryVector = await deps.embeddings.embed(args.query);
 
       const rows = await store.skills.search(queryVector, {
@@ -47,7 +47,9 @@ export function registerSearchSkills(server: McpServer, deps: ServerDeps): void 
       });
 
       const minScore = args.min_score;
-      const results = rows.filter((row) => minScore === undefined || row.score >= minScore);
+      const results = rows
+        .filter((row) => minScore === undefined || row.score >= minScore)
+        .map((row) => ({ ...row, ...originFields(deps, row.id) }));
 
       return listResult(extra, results, {
         tool: "search_skills",
@@ -56,7 +58,7 @@ export function registerSearchSkills(server: McpServer, deps: ServerDeps): void 
         items: results.map((skill) => ({
           title: skill.name,
           subtitle: skill.description,
-          meta: captionOf([formatScore(skill.score), formatTags(skill.tags), skill.source]),
+          meta: captionOf([formatScore(skill.score), formatTags(skill.tags), skill.source, originLabel(deps, skill.id)]),
         })),
       });
     }

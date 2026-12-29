@@ -76,6 +76,11 @@ export interface Config {
    * who may connect.
    */
   host: string;
+  /**
+   * Extra Host/Origin names accepted by a loopback daemon with auth off, which
+   * otherwise answers only to localhost names (a defence against DNS rebinding).
+   */
+  allowedHosts: string[];
   dataDir: string;
   embeddingModel: string;
   store: StoreConfig;
@@ -271,5 +276,11 @@ export function resolveConfig(overrides: Partial<Config> = {}): Config {
     overrides.embeddingModel ?? process.env.MEM_PORT_EMBEDDING_MODEL ?? "Xenova/all-MiniLM-L6-v2";
   const store = resolveStoreConfig(dataDir, overrides.store);
   const auth = resolveAuthConfig(host, overrides.auth);
-  return { port, host, dataDir, embeddingModel, store, auth };
+  const allowedHosts =
+    overrides.allowedHosts ??
+    (process.env.MEM_PORT_ALLOWED_HOSTS ?? "")
+      .split(",")
+      .map((name) => name.trim().toLowerCase())
+      .filter(Boolean);
+  return { port, host, allowedHosts, dataDir, embeddingModel, store, auth };
 }

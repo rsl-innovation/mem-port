@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { resolveLibrary } from "../resolveLibrary.js";
 import type { ServerDeps } from "../buildServer.js";
+import { defaultScope, resolveForWrite, scopeArg } from "../resolveProject.js";
 import { MEMORY_TYPES } from "../../interfaces/memories.interface.js";
 
 export function registerSaveMemory(server: McpServer, deps: ServerDeps): void {
@@ -11,6 +11,7 @@ export function registerSaveMemory(server: McpServer, deps: ServerDeps): void {
       description:
         "Save a durable memory (fact/preference/decision/task/reference) for later recall. Call this proactively whenever you learn something worth remembering about the user or their work — do not wait for an explicit 'remember this' request.",
       inputSchema: {
+        ...scopeArg(deps, "the memory", 'Defaults to "project", except for preference memories, which default to "global".'),
         content: z
           .string()
           .min(1)
@@ -44,7 +45,8 @@ export function registerSaveMemory(server: McpServer, deps: ServerDeps): void {
       },
     },
     async (args, extra) => {
-      const store = await resolveLibrary(extra, deps.store);
+      const scope = args.scope ?? defaultScope(deps, args.memory_type);
+      const store = await resolveForWrite(extra, deps, scope);
       const embedding = await deps.embeddings.embed(args.content);
 
       const id = await store.memories.create({
@@ -57,8 +59,11 @@ export function registerSaveMemory(server: McpServer, deps: ServerDeps): void {
 
       await store.graph.addMentions(id, await store.entities.resolveRefs(args.entity_refs));
 
+      const unlinked =
+        scope === "project" && args.source_episode_id ? " (source episode not linked: episodes stay in your library)" : "";
+
       return {
-        content: [{ type: "text" as const, text: `Saved memory ${id}` }],
+        content: [{ type: "text" as const, text: `Saved memory ${id}${unlinked}` }],
       };
     }
   );

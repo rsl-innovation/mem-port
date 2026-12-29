@@ -3,12 +3,15 @@ import { parseArgs } from "node:util";
 import { startDaemon } from "./daemon.js";
 import { loadEnvFile } from "./env.js";
 import { callTool, firstText } from "./mcpClient.js";
+import { initProject } from "./project/init.js";
 import { VERSION } from "./version.js";
 
 const USAGE = `Usage:
   mem-port serve [--port <port>] [--data-dir <dir>] [--env-file <path>]
   mem-port export --library-id <id> [--port <port>] [--memory-types t1,t2] [--since <iso date>]
   mem-port import --library-id <id> --in <path> [--mode merge|overwrite] [--on-conflict skip|update] [--dry-run] [--port <port>]
+  mem-port init [<project dir>] [--user <handle>] [--search-scope both|project|global] [--library-id <id>] [--port <port>]
+                [--name <mcp server name>] [--no-register]
   mem-port --version`;
 
 async function main(): Promise<void> {
@@ -86,6 +89,36 @@ async function main(): Promise<void> {
         dry_run: values["dry-run"],
       });
       console.log(firstText(result));
+      break;
+    }
+
+    case "init": {
+      const { values, positionals } = parseArgs({
+        args: rest,
+        allowPositionals: true,
+        options: {
+          user: { type: "string" },
+          "search-scope": { type: "string" },
+          "library-id": { type: "string" },
+          port: { type: "string" },
+          name: { type: "string", default: "mem-port" },
+          "no-register": { type: "boolean" },
+        },
+      });
+      if (positionals.length > 1) {
+        console.error(USAGE);
+        process.exit(1);
+      }
+      const report = await initProject({
+        dir: positionals[0],
+        user: values.user,
+        searchScope: values["search-scope"],
+        libraryId: values["library-id"],
+        port: values.port ? Number(values.port) : undefined,
+        serverName: values.name!,
+        register: !values["no-register"],
+      });
+      console.log(report.join("\n"));
       break;
     }
 

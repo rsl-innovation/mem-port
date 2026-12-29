@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { resolveLibrary } from "../resolveLibrary.js";
 import type { ServerDeps } from "../buildServer.js";
+import { originFields, originLabel, resolveForRead } from "../resolveProject.js";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { appToolMeta } from "../apps.js";
 import { captionOf, detailResult, formatAdrNumber, formatTags, formatWhen } from "../view.js";
@@ -30,7 +30,7 @@ export function registerGetAdr(server: McpServer, deps: ServerDeps): void {
         };
       }
 
-      const store = await resolveLibrary(extra, deps.store);
+      const store = await resolveForRead(extra, deps);
 
       const adr = await store.adrs.getDetail(args.id ? { id: args.id } : { number: args.number! });
       if (!adr) {
@@ -71,13 +71,14 @@ export function registerGetAdr(server: McpServer, deps: ServerDeps): void {
           title: row.title,
         })),
         mentioned_entities: adr.mentioned_entities,
+        ...originFields(deps, adr.id),
       };
 
       return detailResult(extra, result, {
         tool: "get_adr",
         key: String(result.number),
         title: `${result.adr} — ${result.title}`,
-        subtitle: captionOf([result.status, formatWhen(result.decided_at), formatTags(result.tags)]),
+        subtitle: captionOf([result.status, formatWhen(result.decided_at), formatTags(result.tags), originLabel(deps, result.id)]),
         sections: [
           { label: "Context", value: result.context },
           { label: "Decision", value: result.decision },

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { resolveLibrary } from "../resolveLibrary.js";
 import type { ServerDeps } from "../buildServer.js";
+import { defaultScope, resolveForWrite, scopeArg } from "../resolveProject.js";
 import { ADR_STATUSES } from "../../interfaces/adrs.interface.js";
 import { formatAdrNumber } from "../format.js";
 import { saveAdr } from "../../services/adrs.js";
@@ -13,6 +13,11 @@ export function registerSaveAdr(server: McpServer, deps: ServerDeps): void {
       description:
         "Record an architectural decision — a consequential technical choice whose reasoning will matter later. ADRs live in the same shared knowledge graph as memories and skills, so any copilot connected to this library-id can recall why something was decided. Call this when a choice is made between real alternatives (a library, a data model, a protocol, a tradeoff), not for routine implementation details. Prefer this over save_memory for decisions: it keeps the problem framing, the rejected options, and the supersede chain that a plain memory loses.",
       inputSchema: {
+        ...scopeArg(
+          deps,
+          "the decision",
+          'Defaults to "project". \'supersedes\' refers to a record in the same scope.'
+        ),
         title: z
           .string()
           .min(1)
@@ -65,7 +70,7 @@ export function registerSaveAdr(server: McpServer, deps: ServerDeps): void {
       },
     },
     async (args, extra) => {
-      const store = await resolveLibrary(extra, deps.store);
+      const store = await resolveForWrite(extra, deps, args.scope ?? defaultScope(deps));
 
       const outcome = await saveAdr(store, deps.embeddings, args);
 

@@ -11,6 +11,7 @@ import type { StoreProvider } from "./interfaces/provider.interface.js";
 import { buildServer, type ServerDeps } from "./mcp/buildServer.js";
 import { readOnlyRequested } from "./mcp/readOnly.js";
 import { LocalEmbeddingProvider } from "./embeddings/localProvider.js";
+import { resolveProjectContext } from "./project/context.js";
 
 const MCP_PATH = "/mcp";
 
@@ -21,6 +22,34 @@ const MCP_PATH = "/mcp";
  */
 function isLoopbackHost(host: string): boolean {
   return host === "127.0.0.1" || host === "localhost" || host === "::1";
+}
+
+/** The host name in a Host header or an Origin, without its port; undefined if malformed. */
+function hostnameOf(value: string): string | undefined {
+  try {
+    return new URL(value.includes("://") ? value : `http://${value}`).hostname;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Whether this daemon is one only local programs are meant to reach: bound to
+ * loopback, with no accounts. That is what makes it safe to read and write a
+ * directory the client names, and what a web page must not be able to imitate.
+ */
+function isLocalOnly(config: Config): boolean {
+  return config.auth.mode === "off" && isLoopbackHost(config.host);
+}
+
+/**
+ * Refuse DNS rebinding. Binding to loopback does not stop a web page: it can
+ * point its own domain at 127.0.0.1 and send requests from the user's browser.
+ * Those still carry the page's Host and Origin, which no local client does.
+ */
+function isLocalCaller(config: Config, headers: http.IncomingHttpHeaders): boolean {
+  const allowed = new Set(["127.0.0.1", "localhost", "[::1]", ...config.allowedHosts]);
+  return [headers.host, headers.origin].every((value) => value === undefined || allowed.has(hostnameOf(value) ?? ""));
 }
 
 export async function startDaemon(overrides: Partial<Config> = {}): Promise<http.Server> {
@@ -68,6 +97,12 @@ export async function startDaemon(overrides: Partial<Config> = {}): Promise<http
     if (req.method !== "POST" || path !== MCP_PATH) {
       res.writeHead(404, { "content-type": "application/json" });
       res.end(JSON.stringify({ error: "not found" }));
+      return;
+    }
+
+    if (isLocalOnly(config) && !isLocalCaller(config, req.headers)) {
+      res.writeHead(403, { "content-type": "application/json" });
+      res.end(JSON.stringify({ error: "request rejected: Host or Origin is not local (see MEM_PORT_ALLOWED_HOSTS)" }));
       return;
     }
 
@@ -193,15 +228,18 @@ async function handleMcpRequest(
   // where a long-lived MCP session receives a different library-id on a later call.
   // It is also what makes the read-only tool set enforceable rather than
   // advisory: this server is built for this request and discarded after it.
-  const server = buildServer(deps, { readOnly: admission.readOnly });
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
 
-  res.on("close", () => {
-    void transport.close();
-    void server.close();
-  });
-
   try {
+    // Anywhere else, a client-named path would be a path on someone else's machine.
+    const project = isLocalOnly(config) ? await resolveProjectContext(req.headers) : undefined;
+    const server = buildServer({ ...deps, project }, { readOnly: admission.readOnly });
+
+    res.on("close", () => {
+      void transport.close();
+      void server.close();
+    });
+
     await server.connect(transport);
     await transport.handleRequest(req, res);
   } catch (err) {

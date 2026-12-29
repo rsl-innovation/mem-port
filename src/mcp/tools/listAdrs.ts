@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { resolveLibrary } from "../resolveLibrary.js";
 import type { ServerDeps } from "../buildServer.js";
+import { originFields, originLabel, resolveForRead } from "../resolveProject.js";
 import { ADR_STATUSES } from "../../interfaces/adrs.interface.js";
 import { formatAdrNumber } from "../format.js";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
@@ -33,7 +33,7 @@ export function registerListAdrs(server: McpServer, deps: ServerDeps): void {
       },
     },
     async (args, extra) => {
-      const store = await resolveLibrary(extra, deps.store);
+      const store = await resolveForRead(extra, deps);
 
       const rows = await store.adrs.list({
         status: args.status,
@@ -53,6 +53,7 @@ export function registerListAdrs(server: McpServer, deps: ServerDeps): void {
         source: row.source,
         supersedes: row.supersedes_id ?? null,
         decided_at: row.decided_at,
+        ...originFields(deps, row.id),
       }));
 
       return listResult(extra, results, {
@@ -62,7 +63,7 @@ export function registerListAdrs(server: McpServer, deps: ServerDeps): void {
         items: results.map((adr) => ({
           title: `${adr.adr} — ${adr.title}`,
           subtitle: adr.decision,
-          meta: captionOf([adr.status, formatWhen(adr.decided_at), formatTags(adr.tags), adr.source]),
+          meta: captionOf([adr.status, formatWhen(adr.decided_at), formatTags(adr.tags), adr.source, originLabel(deps, adr.id)]),
         })),
       });
     }

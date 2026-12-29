@@ -25,6 +25,10 @@ All three point at the same daemon — they're just different namespaces within 
 
 If you don't need that separation, one connection is fine — `memory_type` and `entity_type` alone give you some organization within a single library. The rest of this guide assumes the three-connection setup; if you're on one connection, just drop the `mem-port-*` prefixes below and reason about which `memory_type`/`entity_refs` to use instead.
 
+## Keeping a project's memory in the repository
+
+The three-connection setup above keeps project memory separate, but on your machine only. To share it with a team, run `mem-port init` in the project instead: project memories, skills and ADRs become files in `.mem-port/`, committed with the code, while your personal ones stay in your library. See [Project memory](./README.md#project-memory) in the README.
+
 ## Choosing a memory_type
 
 Every `save_memory` call takes a `memory_type`. Picking the right one is what makes `search_memory`'s `memory_types` filter (and a future reader skimming raw records) useful instead of a flat pile of text. Use this as the decision order — check `task` and `decision` first, since they're the easiest to misclassify as plain `fact`:

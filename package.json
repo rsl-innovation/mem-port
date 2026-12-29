@@ -42,8 +42,9 @@
     "@huggingface/transformers": "^4.2.0",
     "@modelcontextprotocol/ext-apps": "^1.7.5",
     "@modelcontextprotocol/sdk": "^1.30.0",
-    "@surrealdb/node": "^3.0.3",
-    "surrealdb": "^2.0.8",
+    "@surrealdb/node": "3.0.3",
+    "surrealdb": "2.0.8",
+    "yaml": "^2.9.1",
     "zod": "^3.25.0"
   },
   "devDependencies": {

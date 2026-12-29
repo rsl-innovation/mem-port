@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { resolveLibrary } from "../resolveLibrary.js";
 import type { ServerDeps } from "../buildServer.js";
+import { originFields, originLabel, resolveForRead } from "../resolveProject.js";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { appToolMeta } from "../apps.js";
 import { captionOf, formatScore, listResult } from "../view.js";
@@ -38,7 +38,7 @@ export function registerSearchMemory(server: McpServer, deps: ServerDeps): void 
       },
     },
     async (args, extra) => {
-      const store = await resolveLibrary(extra, deps.store);
+      const store = await resolveForRead(extra, deps);
       const queryVector = await deps.embeddings.embed(args.query);
 
       const rows = await store.memories.search(queryVector, {
@@ -56,6 +56,7 @@ export function registerSearchMemory(server: McpServer, deps: ServerDeps): void 
           memory_type: row.memory_type,
           importance: row.importance,
           score: row.score,
+          ...originFields(deps, row.id),
         }));
 
       return listResult(extra, results, {
@@ -64,7 +65,7 @@ export function registerSearchMemory(server: McpServer, deps: ServerDeps): void 
         empty: "No memories matched that query.",
         items: results.map((memory) => ({
           title: memory.content,
-          meta: captionOf([memory.memory_type, `importance ${memory.importance}`, formatScore(memory.score)]),
+          meta: captionOf([memory.memory_type, `importance ${memory.importance}`, formatScore(memory.score), originLabel(deps, memory.id)]),
         })),
       });
     }

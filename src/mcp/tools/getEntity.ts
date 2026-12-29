@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { resolveLibrary } from "../resolveLibrary.js";
 import type { ServerDeps } from "../buildServer.js";
+import { originFields, resolveForRead } from "../resolveProject.js";
 import { formatAdrNumber } from "../format.js";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { appToolMeta } from "../apps.js";
@@ -32,7 +32,7 @@ export function registerGetEntity(server: McpServer, deps: ServerDeps): void {
         };
       }
 
-      const store = await resolveLibrary(extra, deps.store);
+      const store = await resolveForRead(extra, deps);
 
       const entity = await store.entities.detail(args.id ? { id: args.id } : { name: args.name! });
       if (!entity) {
@@ -48,14 +48,15 @@ export function registerGetEntity(server: McpServer, deps: ServerDeps): void {
         entity_type: entity.entity_type,
         summary: entity.summary,
         attributes: entity.attributes,
-        mentioned_by_memories: entity.mentioning_memories,
+        mentioned_by_memories: entity.mentioning_memories.map((m) => ({ ...m, ...originFields(deps, m.id) })),
         mentioned_by_episodes: entity.mentioning_episodes,
-        mentioned_by_skills: entity.mentioning_skills,
+        mentioned_by_skills: entity.mentioning_skills.map((s) => ({ ...s, ...originFields(deps, s.id) })),
         mentioned_by_adrs: entity.mentioning_adrs.map((a) => ({
           id: a.id,
           number: a.number,
           adr: formatAdrNumber(a.number),
           title: a.title,
+          ...originFields(deps, a.id),
         })),
         related_entities: entity.related_entities.map((r) => ({
           relation_type: r.relation_type,

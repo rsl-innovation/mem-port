@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { resolveLibrary } from "../resolveLibrary.js";
 import type { ServerDeps } from "../buildServer.js";
+import { originFields, originLabel, resolveForRead } from "../resolveProject.js";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { appToolMeta } from "../apps.js";
 import { captionOf, formatTags, listResult } from "../view.js";
@@ -21,14 +21,15 @@ export function registerListSkills(server: McpServer, deps: ServerDeps): void {
       },
     },
     async (args, extra) => {
-      const store = await resolveLibrary(extra, deps.store);
+      const store = await resolveForRead(extra, deps);
 
-      const results = await store.skills.list({
+      const rows = await store.skills.list({
         status: "active",
         tag: args.tag,
         source: args.source,
         limit: args.limit ?? 20,
       });
+      const results = rows.map((row) => ({ ...row, ...originFields(deps, row.id) }));
 
       return listResult(extra, results, {
         tool: "list_skills",
@@ -37,7 +38,7 @@ export function registerListSkills(server: McpServer, deps: ServerDeps): void {
         items: results.map((skill) => ({
           title: skill.name,
           subtitle: skill.description,
-          meta: captionOf([formatTags(skill.tags), skill.source]),
+          meta: captionOf([formatTags(skill.tags), skill.source, originLabel(deps, skill.id)]),
         })),
       });
     }

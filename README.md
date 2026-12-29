@@ -194,6 +194,42 @@ Decisions get reversed, so ADRs have a lifecycle (`proposed` → `accepted`, the
 
 Prefer superseding an ADR over `forget_adr` — a decision that was reversed is usually worth keeping on the record.
 
+## Project memory
+
+A project can keep its own memories, skills and ADRs as files in a `.mem-port/` folder, committed to git, so they travel with the code and teammates get them on `git pull`. Run this once in the project (each teammate runs it too):
+
+```bash
+mem-port init
+```
+
+```
+.mem-port/
+  config.json
+  sam-memory/    memories/  skills/  adrs/    <- yours: read and write
+  alex-memory/   memories/  skills/  adrs/    <- a teammate's: read only
+```
+
+Everyone writes only into their own folder, one YAML file per record, so two people never edit the same file and merges don't conflict. `init` does three things, and is safe to run again:
+
+- creates `.mem-port/` and your folder. Your handle comes from `git config user.name`; change it with `--user`, and use the same one on every machine.
+- records the handle and search scope in `.claude/settings.local.json`, which should stay out of git.
+- registers a local-scope MCP entry for this repository that adds a `project-dir` header to your existing `mem-port` connection, using `claude mcp add-json`. Restart Claude Code afterwards. With `--no-register` it prints the command instead.
+
+Then:
+
+- **Saves** go to the project by default, except `preference` memories, which go to your own library. `save_memory`, `save_skill` and `save_adr` take `scope: "project"` or `"global"` to choose.
+- **Searches** follow the search scope: `both` (default: every author's project records and your own library), `project`, or `global`. Set it with `mem-port init --search-scope project`, or edit `MEM_PORT_SEARCH_SCOPE` in `settings.local.json`; it applies from the next call.
+- **Superseding** a teammate's ADR leaves their file alone; it reads as superseded because yours points at it. ADR numbers saved on separate branches can repeat, in which case `get_adr` asks for the id.
+- Episodes, `relate_entities`, export and import stay in your own library.
+
+Limits worth knowing:
+
+- **It needs a local daemon with authentication off**, since the daemon reads and writes the project folder itself.
+- **Git worktrees share one entry** in Claude Code, so from a worktree project memory is read from and written to the main checkout.
+- **Read-only is enforced by mem-port's tools, not the filesystem.** Handles are self-declared and anyone with the repository can edit the files, so review `.mem-port/` changes in pull requests like code. Never put secrets or personal information there.
+
+Other MCP clients can use it by sending `project-dir` (an absolute path), `project-user` and, optionally, `search-scope` headers.
+
 ## Porting memory between machines
 
 Same-machine sharing across copilots needs no extra step — they just connect to the same daemon with the same `library-id`. `export_library`/`import_library` solve a different problem: moving to a new machine, backing up, versioning (the bundle is plain JSON — commit it to a private git repo if you like), or handing a curated slice of memory to someone else.
@@ -292,6 +328,7 @@ journalctl --user -u mem-port -f
 | `MEM_PORT_DATA_DIR` | OS-appropriate app data dir | Where the SurrealDB store and cached embedding model live |
 | `MEM_PORT_EMBEDDING_MODEL` | `Xenova/all-MiniLM-L6-v2` | Local embedding model id (reserved for future use) |
 | `MEM_PORT_MODEL_CACHE_DIR` | `<data-dir>/models` | Override the embedding model cache location |
+| `MEM_PORT_ALLOWED_HOSTS` | none | Extra `Host`/`Origin` names a loopback daemon with auth off accepts, comma-separated. It otherwise answers only to `localhost`, `127.0.0.1` and `::1`, so a web page cannot reach it by [DNS rebinding](https://en.wikipedia.org/wiki/DNS_rebinding). Set it if you reach the daemon by another name, e.g. `host.docker.internal` |
 | `MCP_APPS` / `MEM_PORT_MCP_APPS` | on | Set to `0` to stop the read tools declaring an [MCP Apps](#rendered-results-mcp-apps) UI |
 
 By default all state lives under one data directory — the SurrealDB store (`surrealkv://`, persistent across restarts) and the cached local embedding model. Delete the data dir to fully reset.

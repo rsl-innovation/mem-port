@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { resolveLibrary } from "../resolveLibrary.js";
 import type { ServerDeps } from "../buildServer.js";
+import { defaultScope, resolveForWrite, scopeArg } from "../resolveProject.js";
 import { saveSkill } from "../../services/skills.js";
 
 export function registerSaveSkill(server: McpServer, deps: ServerDeps): void {
@@ -11,6 +11,7 @@ export function registerSaveSkill(server: McpServer, deps: ServerDeps): void {
       description:
         "Save a reusable skill — a self-contained procedure for a recurring task. Skills live in the same shared knowledge graph as memories and episodes, so any copilot connected to this library-id can recall and reuse one another's skills. Call this when you work out a non-obvious procedure worth doing the same way next time, not for one-off task state. Saving under a name that already exists REPLACES that skill rather than creating a second copy, so this is also how you revise one — pass the full revised procedure, not just the part that changed. The version it replaces is archived and still reachable by id.",
       inputSchema: {
+        ...scopeArg(deps, "the skill", 'Defaults to "project".'),
         name: z
           .string()
           .min(1)
@@ -45,13 +46,15 @@ export function registerSaveSkill(server: McpServer, deps: ServerDeps): void {
       },
     },
     async (args, extra) => {
-      const store = await resolveLibrary(extra, deps.store);
+      const store = await resolveForWrite(extra, deps, args.scope ?? defaultScope(deps));
 
       const outcome = await saveSkill(store, deps.embeddings, args);
 
       const note = outcome.created
         ? `Saved skill ${outcome.id}`
-        : `Updated skill ${outcome.id} (previous version archived as ${outcome.archivedVersionId})` +
+        : `Updated skill ${outcome.id}` +
+          // Project skills keep no archived copy: git has the history.
+          (outcome.archivedVersionId ? ` (previous version archived as ${outcome.archivedVersionId})` : "") +
           (outcome.collapsedDuplicates > 0
             ? `; archived ${outcome.collapsedDuplicates} duplicate(s) of this name`
             : "");

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { resolveLibrary } from "../resolveLibrary.js";
 import type { ServerDeps } from "../buildServer.js";
+import { originFields, originLabel, resolveForRead } from "../resolveProject.js";
 import { ADR_STATUSES } from "../../interfaces/adrs.interface.js";
 import { formatAdrNumber } from "../format.js";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
@@ -43,7 +43,7 @@ export function registerSearchAdrs(server: McpServer, deps: ServerDeps): void {
       },
     },
     async (args, extra) => {
-      const store = await resolveLibrary(extra, deps.store);
+      const store = await resolveForRead(extra, deps);
       const queryVector = await deps.embeddings.embed(args.query);
 
       const rows = await store.adrs.search(queryVector, {
@@ -66,6 +66,7 @@ export function registerSearchAdrs(server: McpServer, deps: ServerDeps): void {
           status: row.status,
           tags: row.tags,
           score: row.score,
+          ...originFields(deps, row.id),
         }));
 
       return listResult(extra, results, {
@@ -75,7 +76,7 @@ export function registerSearchAdrs(server: McpServer, deps: ServerDeps): void {
         items: results.map((adr) => ({
           title: `${adr.adr} — ${adr.title}`,
           subtitle: adr.decision,
-          meta: captionOf([formatScore(adr.score), adr.status, formatTags(adr.tags)]),
+          meta: captionOf([formatScore(adr.score), adr.status, formatTags(adr.tags), originLabel(deps, adr.id)]),
         })),
       });
     }
