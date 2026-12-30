@@ -223,7 +223,7 @@ The same "why did we decide this?" questions, asked to Claude Code with a team's
 With few decisions the file is as cheap or cheaper, and faster. Read these numbers with their limits:
 
 - The questions and decisions were written for the test, on top of [google/adk-python](https://github.com/google/adk-python). Each question ran once per side and size, on `claude-sonnet-5-6`.
-- mem-port was improved after earlier runs showed what it missed. These numbers include `search_adrs` and search-guidance changes made after 1.2.0.
+- mem-port was improved after earlier runs showed what it missed. These numbers need 1.3.0 or newer, which includes the `search_adrs` and search-guidance changes made for them.
 - In an earlier test with 6 simpler questions, the file was about 40% cheaper than mem-port at 10 decisions, and slightly cheaper at 1000, where it is too large to read in one go.
 
 Method, questions and raw results: [benchmarks/](benchmarks/).
