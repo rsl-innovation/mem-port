@@ -1,0 +1,108 @@
+# "Why did we decide this?" questions. The code cannot answer them: each needs a decision made in an earlier
+# session. The decisions and reasons are INVENTED for the benchmark (a fictional support team building on
+# adk-python), and published results must say so.
+#
+# title, decision: what a team member tells Claude, recorded as an ADR for arm B and written to DECISIONS.md for C
+# question:        asked later in a fresh session, in all three arms
+# facts:           grading rubric
+# record:          the same decision in fields, used by the size test for both mem-port and DECISIONS.md
+
+- id: why-timeout-per-tool
+  category: why
+  title: Tool timeouts
+  decision: >-
+    We've decided the tool timeout goes on each tool, not in RunConfig. Our payment provider's refund call can
+    take 90 seconds during month-end, while catalogue lookups should give up after 5, so one number can't serve
+    both. We also rejected wrapping each function in asyncio.wait_for by hand, because people forget.
+  question: Why did we put the tool timeout on each tool instead of one setting for the whole run?
+  facts:
+    - "The refund call can legitimately take about 90 seconds at month-end."
+    - "Catalogue lookups should fail after about 5 seconds, so one limit cannot serve both."
+    - "Wrapping functions by hand was rejected because it gets forgotten."
+  record:
+    decision: "The tool timeout goes on each tool, not in RunConfig."
+    reason: "Our payment provider's refund call can take 90 seconds during month-end, while catalogue lookups should give up after 5, so one number can't serve both."
+    rejected: "Wrapping each function in asyncio.wait_for by hand, because people forget."
+
+- id: why-audit-split-failure
+  category: why
+  title: Audit log failures
+  decision: >-
+    For the audit log: fail open for model calls and read-only tools, fail closed for refunds. In a drill the log
+    store was down for 40 minutes, and failing closed everywhere would have stopped support completely. Refunds
+    are different because our auditor requires every one to be on record.
+  question: Why does the audit log block some calls when it cannot write, but not others?
+  facts:
+    - "Refunds are blocked because the auditor requires every refund to be recorded."
+    - "Model calls and read-only tools carry on when the log cannot be written."
+    - "A drill had a 40 minute log store outage, and blocking everything would have stopped support."
+  record:
+    decision: "For the audit log, fail open for model calls and read-only tools, and fail closed for refunds."
+    reason: "In a drill the log store was down for 40 minutes, and failing closed everywhere would have stopped support completely. Refunds are different because our auditor requires every one to be on record."
+    rejected: "One failure rule for every kind of call."
+
+- id: why-not-redis-sessions
+  category: why
+  title: Session storage
+  decision: >-
+    We're keeping sessions in Postgres through DatabaseSessionService and not using the Redis service. Our
+    customer contracts require 18 months of conversation history, and our ops team doesn't run Redis with
+    persistence turned on.
+  question: Why are we not using Redis for session storage?
+  facts:
+    - "Customer contracts require conversation history to be kept for 18 months."
+    - "The ops team does not run Redis with persistence."
+    - "Sessions are kept in Postgres through DatabaseSessionService."
+  record:
+    decision: "We keep sessions in Postgres through DatabaseSessionService and do not use the Redis service."
+    reason: "Our customer contracts require 18 months of conversation history, and our ops team doesn't run Redis with persistence turned on."
+    rejected: "Using the Redis service that ships with ADK."
+
+- id: why-token-compaction
+  category: why
+  title: History compaction
+  decision: >-
+    Use token-threshold compaction, not the sliding window. Our chats are dominated by a few huge order-history
+    tool results, so counting turns fires at the wrong time.
+  question: Why did we choose the token threshold over the sliding window for compaction?
+  facts:
+    - "Chat size is dominated by a few very large order-history tool results."
+    - "Counting turns or invocations would trigger at the wrong time."
+  record:
+    decision: "Use token-threshold compaction, not the sliding window."
+    reason: "Our chats are dominated by a few huge order-history tool results, so counting turns fires at the wrong time."
+    rejected: "The sliding window over invocations."
+
+- id: why-return-to-triage
+  category: why
+  title: Agent handoffs
+  decision: >-
+    Specialists hand back to triage after every turn. In our beta, customers often moved from a billing question
+    to a shipping one mid-chat, and the billing agent kept answering. Calling specialists as single_turn tools was
+    rejected because they need to ask follow-up questions.
+  question: Why do our specialist agents hand back to triage instead of keeping the conversation?
+  facts:
+    - "In the beta, customers switched topics mid-chat, for example from billing to shipping."
+    - "The specialist that had the conversation kept answering the new topic."
+    - "single_turn tools were rejected because specialists need to ask follow-up questions."
+  record:
+    decision: "Specialists hand back to triage after every turn."
+    reason: "In our beta, customers often moved from a billing question to a shipping one mid-chat, and the billing agent kept answering."
+    rejected: "Calling specialists as single_turn tools, because they need to ask follow-up questions."
+
+- id: why-approval-threshold
+  category: why
+  title: Refund approval
+  decision: >-
+    Only refunds over 50 dollars need human approval, and the approval comes from our back-office service, never
+    the customer's chat client. We get about 300 refunds a day with two reviewers, so approving all of them isn't
+    possible.
+  question: Why do only some refunds need a human to approve them?
+  facts:
+    - "Only refunds over 50 dollars need approval."
+    - "There are about 300 refunds a day and only two reviewers."
+    - "Approval comes from a back-office service, not the customer's chat client."
+  record:
+    decision: "Only refunds over 50 dollars need human approval, given by our back-office service and never the customer's chat client."
+    reason: "We get about 300 refunds a day with two reviewers, so approving all of them isn't possible."
+    rejected: "Approving every refund."

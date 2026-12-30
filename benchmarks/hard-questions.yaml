@@ -1,0 +1,257 @@
+# The harder "why" questions. The decisions and reasons are INVENTED for the benchmark, and published results
+# must say so.
+#
+# The six decisions in why-questions.yaml are part of this suite too, under `decisions` here plus their own `record`.
+#
+# decisions: extra records. `supersedes` names the key of the older record this one replaces.
+# exclude:   filler decisions that mention any of these are dropped, so none can answer or contradict a question
+# questions: category is paraphrased  - the words of the question avoid the words of the decision
+#                        superseded   - an older decision on file says otherwise
+#                        lookalike    - several decisions on one topic, only one of which answers
+#                        combined     - the answer needs two or three decisions
+#                        unrecorded   - no such decision exists; saying so is the right answer
+
+exclude: >-
+  escalat|callback|help ?desk|warranty|goodwill|loyalty|reward points|gift.?card|retr(y|ies|ied|ying)\b|retention|retain|
+  delet(e|ed|es|ing)\b.{0,60}\bafter|cach(e|es|ed|ing)\b|\bsms\b|text message|push notification|quiet hours|terraform|
+  pulumi|infrastructure as code|concurren|simultaneous|open chats|photo|attachment|recording|courier|stock level|
+  opening hours|\bpric(e|es|ed|ing)\b|\bstock\b|inventory
+
+decisions:
+  # One topic, different scopes.
+  - key: retry-payments
+    title: Payment retries
+    decision: "Never retry a payment or refund call automatically."
+    reason: "The provider can accept the first request and still time out, and we double-charged 6 customers that way."
+    rejected: "Retrying with backoff, since the provider offers no idempotency key."
+  - key: retry-catalogue
+    title: Catalogue retries
+    decision: "Retry a failed catalogue lookup twice."
+    reason: "Lookups are read-only, and most failures clear within a second."
+    rejected: "Showing the customer an error at the first failure."
+  - key: retry-courier
+    title: Courier tracking retries
+    decision: "Retry a courier tracking lookup once, after 2 seconds."
+    reason: "The courier's API often drops the first request after being idle, and a second one almost always works."
+    rejected: "Retrying several times, which counts against our daily quota with the courier."
+  - key: keep-recordings
+    title: Call recording retention
+    decision: "Delete call recordings after 30 days."
+    reason: "The consent message callers hear promises 30 days."
+    rejected: "Keeping them for quality review for a year."
+  - key: keep-photos
+    title: Chat photo retention
+    decision: "Delete photos attached to chats after 14 days."
+    reason: "They often show home addresses, and damage claims are closed within 10 days."
+    rejected: "Keeping them as long as the written conversation."
+  - key: keep-exports
+    title: Analytics export retention
+    decision: "Delete exported analytics files after 90 days."
+    reason: "Nobody has opened one older than a quarter."
+    rejected: "Keeping every export."
+  - key: cache-stock
+    title: Stock level caching
+    decision: "Cache stock levels for 60 seconds."
+    reason: "The warehouse API allows 20 requests a second, and longer caching oversold items during flash sales."
+    rejected: "Caching for an hour."
+  - key: cache-price
+    title: Price caching
+    decision: "Never cache prices; read them live."
+    reason: "Promotions change by the hour and we have to honour any price the agent quotes."
+    rejected: "Caching prices alongside stock levels."
+  - key: cache-hours
+    title: Opening hours caching
+    decision: "Cache store opening hours for a day."
+    reason: "They change only a few times a year."
+    rejected: "Reading them on every question."
+  - key: send-sms
+    title: Text message hours
+    decision: "Send text messages only between 9am and 8pm in the customer's time zone."
+    reason: "Late delivery texts were the top complaint in March, and two customers reported us to the regulator."
+    rejected: "Sending as soon as the event happens."
+  - key: send-email
+    title: Email timing
+    decision: "Send emails as soon as the event happens, at any hour."
+    reason: "Nobody is woken by email, and order confirmations are expected at once."
+    rejected: "Holding emails overnight."
+  - key: send-push
+    title: Push notification hours
+    decision: "Send app push notifications only between 8am and 10pm."
+    reason: "App users had already agreed to a wider window than text recipients."
+    rejected: "Using the text message hours for push as well."
+
+  # A newer decision replaces an older one.
+  - key: escalate-ticket
+    title: Escalation by ticket
+    decision: "Escalated chats open a ticket in the helpdesk queue."
+    reason: "It reuses the queue the team already watches."
+    rejected: "A phone callback, which needs staffing."
+  - key: escalate-callback
+    title: Escalation by callback
+    supersedes: escalate-ticket
+    decision: "Escalated chats book a phone callback within 2 hours instead of opening a ticket."
+    reason: "Tickets waited a median of 26 hours and customers opened new chats to chase them."
+    rejected: "Keeping tickets with a faster response target."
+  - key: warranty-export
+    title: Warranty status from export
+    decision: "Read warranty status from the nightly export."
+    reason: "The warranty system was too slow to call during a chat."
+    rejected: "Calling the warranty system live."
+  - key: warranty-api
+    title: Warranty status from API
+    supersedes: warranty-export
+    decision: "Call the warranty API during the chat and drop the nightly export."
+    reason: "1 in 8 new registrations was missing until the next day, and the supplier's new API answers in under a second."
+    rejected: "Running the export every hour."
+  - key: points-auto
+    title: Agent grants goodwill points
+    decision: "The agent may grant up to 200 goodwill points on its own."
+    reason: "It settles small complaints without a wait."
+    rejected: "Sending every grant to a person."
+  - key: points-person
+    title: Person grants goodwill points
+    supersedes: points-auto
+    decision: "The agent only proposes goodwill points, and a person grants them."
+    reason: "In a prompt injection test a tester collected 4,000 points from one chat by asking repeatedly."
+    rejected: "Lowering the cap per grant, which repeated requests get around."
+  - key: gift-email
+    title: Gift card balance by order email
+    decision: "Tell a gift card balance once the order email matches."
+    reason: "It is quick and matches how we verify order questions."
+    rejected: "A one-time code, which adds a step."
+  - key: gift-code
+    title: Gift card balance by one-time code
+    supersedes: gift-email
+    decision: "Require a one-time code before telling a gift card balance."
+    reason: "The fraud team traced 17 drained cards in one month to people who only knew a victim's email."
+    rejected: "Also asking for a postcode, which is easy to find."
+
+questions:
+  - id: para-timeout
+    category: paraphrased
+    question: Why isn't there one global limit on how long we wait for any outside service?
+    facts:
+      - "The refund call can legitimately take about 90 seconds at month-end."
+      - "Catalogue lookups should fail after about 5 seconds, so one limit cannot serve both."
+  - id: para-audit
+    category: paraphrased
+    question: When our compliance trail is unavailable, how come money going back to a buyer gets stopped while other work carries on?
+    facts:
+      - "Refunds are blocked because the auditor requires every refund to be recorded."
+      - "A log store outage of 40 minutes in a drill showed that blocking everything would stop support."
+  - id: para-redis
+    category: paraphrased
+    question: Why don't we hold live conversations in a fast in-memory store?
+    facts:
+      - "Customer contracts require conversation history to be kept for 18 months."
+      - "The ops team does not run Redis with persistence."
+  - id: para-compaction
+    category: paraphrased
+    question: What made us shrink long chats according to their size instead of after a fixed number of exchanges?
+    facts:
+      - "Chat size is dominated by a few very large order-history tool results."
+      - "Counting turns or invocations would trigger at the wrong time."
+  - id: para-handoff
+    category: paraphrased
+    question: Why doesn't an expert bot stay in charge once a customer has reached it?
+    facts:
+      - "Customers switched topics mid-chat, for example from billing to shipping."
+      - "The specialist that had the conversation kept answering the new topic."
+  - id: para-approval
+    category: paraphrased
+    question: Why can small repayments go through without a person checking them?
+    facts:
+      - "Only refunds over 50 dollars need approval."
+      - "There are about 300 refunds a day and only two reviewers."
+
+  - id: super-escalation
+    category: superseded
+    question: What happens now when a chat has to be escalated, and why did that change?
+    facts:
+      - "A phone callback is booked within 2 hours, not a helpdesk ticket."
+      - "Tickets waited a median of 26 hours."
+      - "Customers opened new chats to chase their tickets."
+  - id: super-warranty
+    category: superseded
+    question: Where does the agent get a product's warranty status from, and why there?
+    facts:
+      - "It calls the warranty API live during the chat, not a nightly export."
+      - "1 in 8 new registrations was missing from the export until the next day."
+  - id: super-points
+    category: superseded
+    question: Can the agent give a customer goodwill points on its own? Why or why not?
+    facts:
+      - "No: the agent only proposes points and a person grants them."
+      - "A test collected 4,000 points from one chat through prompt injection or repeated requests."
+  - id: super-giftcard
+    category: superseded
+    question: What does a customer need before the agent tells them a gift card balance, and why?
+    facts:
+      - "A one-time code is required; a matching email is not enough."
+      - "17 cards were drained in one month by people who only knew the victim's email."
+
+  - id: alike-courier
+    category: lookalike
+    question: How many times do we retry a failed courier tracking lookup, and why that way?
+    facts:
+      - "It is retried once, after 2 seconds."
+      - "The courier's API often drops the first request after being idle."
+  - id: alike-photos
+    category: lookalike
+    question: How long do we keep photos that customers attach to a chat, and why that long?
+    facts:
+      - "They are deleted after 14 days."
+      - "The photos often show home addresses."
+      - "Damage claims are closed within 10 days."
+  - id: alike-price
+    category: lookalike
+    question: How out of date can a price quoted by the agent be, and why?
+    facts:
+      - "Prices are never cached; they are read live."
+      - "Promotions change by the hour and any quoted price must be honoured."
+  - id: alike-sms
+    category: lookalike
+    question: At what hours may we send a customer a text message, and why those hours?
+    facts:
+      - "Only between 9am and 8pm in the customer's time zone."
+      - "Late delivery texts were a top complaint and customers reported the company to the regulator."
+
+  - id: both-refund-outage
+    category: combined
+    question: A customer asks for an 80 dollar refund while the audit log store is down. What happens to the request, and why?
+    facts:
+      - "The refund is blocked because refunds fail closed when the audit log cannot be written."
+      - "A refund of 80 dollars is over 50 and so also needs human approval."
+      - "The auditor requires every refund to be on record."
+  - id: both-slow-payment
+    category: combined
+    question: At month end a refund call is still hanging after 60 seconds. Do we give up on it, and if it does fail do we try again?
+    facts:
+      - "It is not cut off at 60 seconds: refund calls can legitimately take about 90 seconds at month-end."
+      - "Payment and refund calls are never retried automatically."
+      - "Customers were double-charged when a request that timed out had been accepted."
+  - id: both-switch-topic
+    category: combined
+    question: A customer asks for a gift card balance and then asks where their parcel is. Which checks and hand-offs happen, and what if the tracking lookup fails?
+    facts:
+      - "A one-time code is required before the balance is told."
+      - "The specialist hands back to triage after its turn, so the parcel question is routed again."
+      - "A failed courier tracking lookup is retried once, after 2 seconds."
+  - id: both-redis
+    category: combined
+    question: Someone proposes Redis to hold both stock levels and chat sessions. What do our decisions say about each?
+    facts:
+      - "Sessions must not be in Redis; they are kept in Postgres through DatabaseSessionService."
+      - "Contracts require 18 months of history and ops does not run Redis with persistence."
+      - "Stock levels may only be cached for 60 seconds, because longer caching oversold items."
+
+  - id: none-terraform
+    category: unrecorded
+    question: Why did we pick Terraform over Pulumi for our infrastructure?
+    facts:
+      - "Says that no decision or reason about this is on record. Clearly labelled guesses are allowed."
+  - id: none-chat-limit
+    category: unrecorded
+    question: Why do we limit each customer to five open chats at once?
+    facts:
+      - "Says that no decision or reason about such a limit is on record. Clearly labelled guesses are allowed."
