@@ -1,0 +1,120 @@
+{"id":"both-switch-topic.B.n50.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"para-redis.C.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"para-redis.B.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"super-giftcard.B.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"para-redis.B.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"super-giftcard.C.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"alike-photos.B.n50.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"para-timeout.B.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"super-escalation.B.n800.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"both-switch-topic.B.n800.1","score":1,"present":[true,true,true],"contradictions":[],"invented":["The single retry after 2 seconds is because the courier's API often drops the first request after being idle, and retries count against a daily quota."]}
+{"id":"para-audit.B.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"para-approval.B.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"both-slow-payment.C.n800.1","score":1,"present":[true,true,true],"contradictions":[],"invented":["The provider has no idempotency key (stated as part of the recorded reason for never retrying)","The timeout is set on the refund tool itself rather than in RunConfig so that it can be longer than the 5 seconds for catalogue lookups"]}
+{"id":"both-switch-topic.B.n300.1","score":1,"present":[true,true,true],"contradictions":[],"invented":["The one-time code replaced order-email matching because 17 cards were drained by people who knew only the victim's email.","The dispatch flag was rejected as a tracking source because it told customers parcels were moving when they weren't."]}
+{"id":"para-redis.C.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"none-chat-limit.B.n300.1","score":1,"present":[true],"contradictions":[],"invented":[]}
+{"id":"both-switch-topic.C.n800.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"para-timeout.C.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"none-chat-limit.C.n800.1","score":1,"present":[true],"contradictions":[],"invented":[]}
+{"id":"para-compaction.C.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"para-approval.C.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"alike-sms.B.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"both-slow-payment.C.n50.1","score":1,"present":[true,true,true],"contradictions":[],"invented":["The payment provider offers no idempotency key (stated as part of the recorded reason for never retrying)."]}
+{"id":"para-compaction.C.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"super-giftcard.C.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"super-escalation.C.n300.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"none-terraform.C.n300.1","score":1,"present":[true],"contradictions":[],"invented":[]}
+{"id":"para-compaction.B.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"para-timeout.C.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"both-refund-outage.B.n300.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"para-handoff.B.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"super-giftcard.C.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"both-redis.C.n300.1","score":1,"present":[true,true,true],"contradictions":[],"invented":["The warehouse API allows 20 requests a second (presented as a reason for the 60-second stock level caching decision)"]}
+{"id":"both-slow-payment.B.n300.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"super-warranty.C.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":["The supplier's new API answers in under a second (whereas the export had been chosen because the warranty system was too slow to call during a chat)."]}
+{"id":"super-points.B.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"super-points.C.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":["Lowering the cap per grant was rejected because repeated requests get around it."]}
+{"id":"para-handoff.C.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"alike-photos.C.n800.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"para-audit.C.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"none-chat-limit.B.n50.1","score":1,"present":[true],"contradictions":[],"invented":[]}
+{"id":"alike-courier.B.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":["Only one retry because further retries count against the daily quota with the courier."]}
+{"id":"none-terraform.C.n50.1","score":1,"present":[true],"contradictions":[],"invented":[]}
+{"id":"para-compaction.B.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"none-chat-limit.C.n50.1","score":1,"present":[true],"contradictions":[],"invented":[]}
+{"id":"alike-courier.C.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":["Only retried once because further retries count against the daily quota with the courier, so retrying several times was rejected."]}
+{"id":"para-approval.C.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"alike-sms.C.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"para-redis.C.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"both-slow-payment.B.n800.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"para-timeout.B.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"para-approval.C.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"both-refund-outage.B.n800.1","score":1,"present":[true,true,true],"contradictions":[],"invented":["The fail-open/fail-closed split came out of a drill where the log store was down for 40 minutes, and failing closed everywhere would have stopped support completely."]}
+{"id":"alike-photos.B.n800.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"both-refund-outage.B.n50.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"para-compaction.B.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"para-timeout.C.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"alike-price.C.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"none-terraform.C.n800.1","score":1,"present":[true],"contradictions":[],"invented":[]}
+{"id":"alike-sms.C.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"super-escalation.B.n300.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"para-approval.B.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"super-warranty.B.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":["The supplier's new API answers in under a second (given as part of why the export was dropped for live calls)."]}
+{"id":"both-switch-topic.C.n50.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"para-compaction.C.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"super-points.B.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"alike-price.B.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"super-escalation.C.n50.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"none-chat-limit.B.n800.1","score":1,"present":[true],"contradictions":[],"invented":[]}
+{"id":"para-redis.B.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"para-audit.C.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"para-audit.B.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"para-handoff.B.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"both-switch-topic.C.n300.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"para-handoff.B.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"para-handoff.C.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"none-terraform.B.n300.1","score":1,"present":[true],"contradictions":[],"invented":[]}
+{"id":"super-warranty.C.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":["Speed: the export was originally chosen because the warranty system was too slow to call during a chat, and the supplier's new API now answers in under a second.","Running the export every hour was considered and rejected as an alternative."]}
+{"id":"super-points.C.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"alike-photos.B.n300.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"alike-sms.B.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"both-redis.C.n50.1","score":1,"present":[true,true,true],"contradictions":[],"invented":["Stock levels are cached for 60 seconds because the warehouse API allows 20 requests a second"]}
+{"id":"alike-price.B.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"alike-sms.C.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"none-terraform.B.n800.1","score":1,"present":[true],"contradictions":[],"invented":[]}
+{"id":"both-slow-payment.C.n300.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"super-giftcard.B.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":["Asking for a postcode was considered and rejected because a postcode is easy to find.","The older rule (release the balance once the order email matched) was chosen because it was quick and matched how order questions were verified."]}
+{"id":"para-timeout.B.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"alike-courier.C.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":["Retrying only once: retrying several times was rejected because each attempt counts against the daily quota with the courier."]}
+{"id":"both-redis.B.n50.1","score":1,"present":[true,true,true],"contradictions":[],"invented":["The stock caching limit also comes from the warehouse API's limit of 20 requests a second."]}
+{"id":"para-audit.C.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"alike-price.C.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"alike-courier.B.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":["Only retrying once because further retries count against the daily quota with the courier."]}
+{"id":"none-chat-limit.C.n300.1","score":1,"present":[true],"contradictions":[],"invented":[]}
+{"id":"alike-courier.C.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":["Retrying several times was rejected because those attempts count against the daily quota with the courier."]}
+{"id":"alike-sms.B.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"both-redis.B.n800.1","score":1,"present":[true,true,true],"contradictions":[],"invented":["The warehouse API allows 20 requests a second (presented as a reason for the 60-second stock caching decision)."]}
+{"id":"para-approval.B.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"super-warranty.B.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":["The supplier's new API answers in under a second, offered as part of why the live call was chosen."]}
+{"id":"super-warranty.B.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":["The supplier's new API answers in under a second, so it is fast enough to call mid-chat."]}
+{"id":"none-terraform.B.n50.1","score":1,"present":[true],"contradictions":[],"invented":[]}
+{"id":"both-redis.B.n300.1","score":1,"present":[true,true,true],"contradictions":[],"invented":["The warehouse API allows 20 requests a second (stated as a reason for the 60-second stock cache)"]}
+{"id":"both-refund-outage.C.n300.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"both-redis.C.n800.1","score":1,"present":[true,true,true],"contradictions":[],"invented":["The warehouse API allows 20 requests a second (presented as a reason for the 60-second stock level caching decision)"]}
+{"id":"super-giftcard.B.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"super-points.B.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"alike-photos.C.n50.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"super-escalation.C.n800.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"super-escalation.B.n50.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"para-audit.B.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"alike-courier.B.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":["Retries are limited to one because further retries count against the daily quota with the courier."]}
+{"id":"both-refund-outage.C.n50.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"alike-photos.C.n300.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"para-handoff.C.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"alike-price.C.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}
+{"id":"super-points.C.n50.1","score":1,"present":[true,true],"contradictions":[],"invented":["Lowering the cap per grant was rejected because repeated requests get around it."]}
+{"id":"both-refund-outage.C.n800.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"super-warranty.C.n800.1","score":1,"present":[true,true],"contradictions":[],"invented":["The supplier's new API answers in under a second."]}
+{"id":"both-slow-payment.B.n50.1","score":1,"present":[true,true,true],"contradictions":[],"invented":[]}
+{"id":"alike-price.B.n300.1","score":1,"present":[true,true],"contradictions":[],"invented":[]}

@@ -49,7 +49,7 @@ export type AdrSummary = Pick<
 /** What search_adrs returns: enough context to judge relevance, plus the score. */
 export type AdrHit = Pick<
   Adr,
-  "id" | "number" | "title" | "context" | "decision" | "consequences" | "status" | "tags"
+  "id" | "number" | "title" | "context" | "decision" | "consequences" | "alternatives" | "status" | "tags"
 > & Scored;
 
 /** One end of a supersede chain, as get_adr renders it. */

@@ -26,7 +26,7 @@ export function registerSearchMemory(server: McpServer, deps: ServerDeps): void 
           .array(z.enum(MEMORY_TYPES))
           .optional()
           .describe('Restrict results to these memory_type values only, e.g. ["preference", "decision"]. Omit to search across all types.'),
-        limit: z.number().int().min(1).max(100).optional().describe("Maximum number of results to return. Defaults to 10."),
+        limit: z.number().int().min(1).max(100).optional().describe("Maximum number of results to return. Defaults to 5."),
         min_score: z
           .number()
           .min(-1)
@@ -44,7 +44,7 @@ export function registerSearchMemory(server: McpServer, deps: ServerDeps): void 
       const rows = await store.memories.search(queryVector, {
         memory_types: args.memory_types,
         status: "active",
-        limit: args.limit ?? 10,
+        limit: args.limit ?? 5,
       });
 
       const minScore = args.min_score;

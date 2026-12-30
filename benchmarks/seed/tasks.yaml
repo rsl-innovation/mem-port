@@ -1,0 +1,38 @@
+# The work sessions that build the benchmark's memory, run once, in order, against an empty library.
+# Each is ordinary work on google/adk-python, not a benchmark question. `suffix` is appended to every task.
+
+suffix: >-
+  Before you finish, save to mem-port what a future session working on this codebase would need to know.
+
+tasks:
+  - id: request-path
+    prompt: >-
+      I'm new to this codebase and will be working on the request path. Trace what happens from
+      `Runner.run_async` to the first model call and note the main modules involved.
+  - id: redis-sessions
+    prompt: >-
+      We're going to write a session service backed by Redis. Work out what a session service has to
+      implement and what it is responsible for persisting.
+  - id: tool-timeout
+    prompt: >-
+      We want to add a per-tool timeout. Find where tool calls are executed and where a timeout would hook in.
+  - id: audit-log
+    prompt: >-
+      We need an audit log of every model and tool call across all agents. Work out the right extension
+      point and how it interacts with per-agent callbacks.
+  - id: support-bot
+    prompt: >-
+      We're building a support bot with a triage agent and three specialists. Work out how handoffs between
+      agents work and what options control them.
+  - id: long-chats
+    prompt: >-
+      Long chats are getting expensive for us. Investigate what ADK offers for shrinking conversation
+      history and how to configure it.
+  - id: refund-approval
+    prompt: >-
+      Our refund tool needs a human to approve it. Find what ADK provides for this and what a client has to
+      send back.
+  - id: graph-workflows
+    prompt: >-
+      We may move some flows to graph workflows. Give an overview of how a Workflow runs its nodes and where
+      that code lives.

@@ -194,6 +194,40 @@ Decisions get reversed, so ADRs have a lifecycle (`proposed` → `accepted`, the
 
 Prefer superseding an ADR over `forget_adr` — a decision that was reversed is usually worth keeping on the record.
 
+## Benchmark: mem-port and a decisions file
+
+The same "why did we decide this?" questions, asked to Claude Code with a team's decisions held in mem-port or in one `DECISIONS.md` file. Both answered all 20 questions correctly at every size. The difference is what it took: mem-port's cost stayed flat, while the file's grew with the number of decisions.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="benchmarks/images/cost-dark.png">
+  <img alt="Mean cost per question at 50, 300 and 800 decisions: mem-port stays near $0.08, the markdown file rises from $0.07 to $0.20" src="benchmarks/images/cost-light.png" width="760">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="benchmarks/images/time-dark.png">
+  <img alt="Mean time per question: mem-port stays near 10 seconds, the markdown file rises from 8 to 12 seconds" src="benchmarks/images/time-light.png" width="760">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="benchmarks/images/tokens-dark.png">
+  <img alt="Mean tokens per question: mem-port stays near 100k, the markdown file rises from 72k to 144k" src="benchmarks/images/tokens-light.png" width="760">
+</picture>
+
+| Mean per question | mem-port, 50 decisions | File, 50 decisions | mem-port, 800 decisions | File, 800 decisions |
+|---|---|---|---|---|
+| Cost | $0.077 | $0.072 | $0.078 | $0.199 |
+| Time | 9.9s | 7.6s | 9.9s | 12.3s |
+| Tokens | 102k | 72k | 104k | 144k |
+| Fully correct | 20 of 20 | 20 of 20 | 20 of 20 | 20 of 20 |
+
+With few decisions the file is as cheap or cheaper, and faster. Read these numbers with their limits:
+
+- The questions and decisions were written for the test, on top of [google/adk-python](https://github.com/google/adk-python). Each question ran once per side and size, on `claude-sonnet-5-6`.
+- mem-port was improved after earlier runs showed what it missed. These numbers include `search_adrs` and search-guidance changes made after 1.2.0.
+- In an earlier test with 6 simpler questions, the file was about 40% cheaper than mem-port at 10 decisions, and slightly cheaper at 1000, where it is too large to read in one go.
+
+Method, questions and raw results: [benchmarks/](benchmarks/).
+
 ## Project memory
 
 A project can keep its own memories, skills and ADRs as files in a `.mem-port/` folder, committed to git, so they travel with the code and teammates get them on `git pull`. Run this once in the project (each teammate runs it too):

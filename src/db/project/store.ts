@@ -499,6 +499,7 @@ class ProjectAdrStore implements AdrStore {
       context: row.data.context,
       decision: row.data.decision,
       consequences: row.data.consequences,
+      alternatives: row.data.alternatives,
       status: row.data.status,
       tags: row.data.tags,
       score,

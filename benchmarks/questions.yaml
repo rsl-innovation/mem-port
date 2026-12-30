@@ -1,0 +1,154 @@
+# The 12 benchmark questions, fixed before any seeding session ran.
+#
+# project: google/adk-python at v2.17.1 (a30fa28f47da2c77b2a8b4719f1978ed77ddd565)
+# Every question is answerable from the code alone. `facts` is the grading rubric,
+# checked against that commit; paths are relative to src/google/adk.
+#
+# category:
+#   covered  an area one of the seeding sessions worked on
+#   adjacent next to such an area, but not its subject
+#   control  unrelated to every seeding session, to show mem-port's overhead
+
+- id: state-scopes
+  category: covered
+  question: >-
+    A tool writes three session state keys: `temp:draft`, `user:theme` and `app:motd`. Which of them are
+    still visible on a later turn, in a new session of the same user, and to a different user? Where is
+    that decided in the code?
+  facts:
+    - "`temp:` keys are applied to the in-memory session state for the current invocation but trimmed from the event's state delta, so they are never persisted."
+    - "`user:` keys are stored per user within the app, so a new session of the same user sees them and other users do not."
+    - "`app:` keys are shared by every user and session of the app."
+    - "Keys are split by prefix in `extract_state_delta` (sessions/_session_util.py); temp handling is in sessions/base_session_service.py (`_apply_temp_state`, `_trim_temp_delta_state`)."
+
+- id: parallel-tools
+  category: covered
+  question: >-
+    The model returns two function calls in one response and both tools write the same list-valued state
+    key. How are the calls executed, and how are their results and state changes combined?
+  facts:
+    - "The calls run concurrently as separate asyncio tasks, not one after the other."
+    - "Their responses are merged into a single event holding all the function response parts, in call order."
+    - "Event actions, including state deltas, are deep-merged: nested dicts merge, and other values such as lists are overwritten by the later call."
+    - "There is an extra step for list or dict keys written by several calls: the latest value in session state is re-applied, so writes that built on each other are not lost (`_apply_latest_state_writes`)."
+    - "The code is in flows/llm_flows/tools/_batch_executor.py."
+
+- id: callback-order
+  category: covered
+  question: >-
+    An app has a plugin and an agent that both define `before_tool_callback` and `after_tool_callback`. In
+    what order do they run, and what changes when one of them returns a value?
+  facts:
+    - "The plugin's before-tool callback runs first, and the agent's only if the plugin returned None."
+    - "A non-None value from a before-tool callback becomes the function response and the tool is not run."
+    - "The after-tool callbacks still run when a before-tool callback answered the call."
+    - "The plugin's after-tool callback runs before the agent's, and a non-None value from it replaces the response and skips the agent's."
+    - "With several plugins, they run in registration order and stop at the first non-None value."
+
+- id: next-turn-agent
+  category: covered
+  question: >-
+    A root agent transfers to a sub-agent, which answers. On the user's next message, which agent runs, and
+    what would make the conversation go back to the root instead?
+  facts:
+    - "The sub-agent that replied last handles the next message (the runner delegates to `find_agent_to_run` in agents/_agent_router.py)."
+    - "That only happens if it is transferable across the tree: neither it nor any ancestor sets `disallow_transfer_to_parent`."
+    - "Otherwise the search moves to earlier events and falls back to the root agent."
+    - "A function response from the user is routed to the agent that issued the matching function call."
+
+- id: compaction-triggers
+  category: covered
+  question: >-
+    What triggers event compaction in an ADK App, and what does each trigger leave un-summarised or
+    overlapping?
+  facts:
+    - "`EventsCompactionConfig` has two triggers: a sliding window (`compaction_interval`, `overlap_size`) and a token threshold (`token_threshold`, `event_retention_size`); each pair must be set together and at least one is required."
+    - "The sliding window fires after `compaction_interval` new invocations since the last compaction, and re-includes `overlap_size` earlier invocations."
+    - "The token threshold fires when the latest observed prompt token count reaches the threshold, and keeps the last `event_retention_size` raw events."
+    - "When both are configured, the token threshold takes precedence."
+    - "Token-threshold compaction can run before a model call (a request processor) as well as after the invocation in the runner."
+    - "Raw events are not deleted: a compaction event carrying the summary is appended to the session."
+
+- id: tool-confirmation
+  category: covered
+  question: >-
+    A tool is wrapped with `require_confirmation=True`. Walk through what happens from the model's function
+    call until the tool actually runs, or is refused.
+  facts:
+    - "A confirmation gate (`apply_confirmation_gate`, tools/_confirmation_utils.py) holds the call: the tool is not run, a confirmation is requested and an error response asking for approval is recorded."
+    - "The client receives an `adk_request_confirmation` function call."
+    - "The client answers with a function response for `adk_request_confirmation` carrying the confirmed flag."
+    - "A request processor (flows/llm_flows/tools/_confirmation.py) reads that answer and re-executes the original call."
+    - "A rejection returns a 'tool call is rejected' error instead of running the tool."
+    - "A confirmation that was already acted on is not executed again."
+
+- id: instruction-templating
+  category: adjacent
+  question: >-
+    In an agent's instruction string, how are `{name}`, `{name?}` and `{artifact.notes}` filled in? What
+    happens when a value is missing, and when is templating skipped altogether?
+  facts:
+    - "`{name}` is read from session state, and a missing variable raises KeyError."
+    - "`{name?}` is replaced with an empty string when missing."
+    - "`{artifact.notes}` loads the artifact from the artifact service; a missing one raises unless marked optional."
+    - "Text in braces that is not a valid state name is left as written."
+    - "Templating is skipped when the instruction is a callable (InstructionProvider)."
+    - "The default engine is regex-based, in flows/llm_flows/prompt/_instructions_utils.py."
+
+- id: artifact-scope
+  category: adjacent
+  question: >-
+    How does the artifact service decide whether an artifact belongs to one session or to the user across
+    sessions, and how are versions numbered?
+  facts:
+    - "A filename starting with `user:` is stored in the user scope, shared across that user's sessions."
+    - "Saving without a session id also uses the user scope."
+    - "Otherwise the artifact is scoped to the session."
+    - "Versions are integers starting at 0 that increase by one per save."
+    - "Loading without a version returns the latest one."
+
+- id: tool-retry
+  category: adjacent
+  question: >-
+    How does ADK's reflect-and-retry tool plugin handle a tool that keeps raising?
+  facts:
+    - "Its tool-error callback turns the exception into a response with guidance so the model can reflect and retry."
+    - "It counts consecutive failures per tool, and a success of that tool resets the count."
+    - "The default `max_retries` is 3."
+    - "Counts are tracked per invocation by default, with a global scope available."
+    - "Past the limit it re-raises by default (`throw_exception_if_retry_exceeded`), otherwise it returns guidance telling the model to stop using the tool."
+    - "Errors returned in a normal result are only handled by overriding `extract_error_from_result`."
+
+- id: model-resolution
+  category: control
+  question: >-
+    Given a model string such as `openai/gpt-4o`, or one written as `prefix:model`, how does ADK pick the
+    model class? What is used when an agent sets no model?
+  facts:
+    - "`LLMRegistry` (models/registry.py) matches the name against registered regular expressions, importing classes lazily."
+    - "A `prefix:` selects the class by name, and the prefix is removed from the model passed to it."
+    - "A `provider/model` name that no pattern matches falls back to LiteLLM when LiteLLM knows the provider."
+    - "An agent with no model inherits from its ancestors."
+    - "Failing that, the default is `gemini-3.5-flash`, changeable with `set_default_model`."
+
+- id: agent-loading
+  category: control
+  question: >-
+    Which folder layouts does `adk web` accept for an agent, and in what order are they tried?
+  facts:
+    - "First the agent's module or package itself (`<name>.py` or `<name>/__init__.py`) exposing the agent."
+    - "Then the `<name>/agent.py` submodule."
+    - "Then `<name>/root_agent.yaml`."
+    - "An `app` object of type App takes priority over `root_agent`."
+    - "The loader is cli/utils/agent_loader.py and loads the agent's `.env` file first."
+
+- id: trajectory-score
+  category: control
+  question: >-
+    How is `tool_trajectory_avg_score` computed, and what match modes are there?
+  facts:
+    - "Each invocation scores 1.0 or 0.0 and the scores are averaged."
+    - "`EXACT` (the default) requires the same calls in the same order with none extra or missing."
+    - "`IN_ORDER` requires the expected calls in order but allows others in between."
+    - "`ANY_ORDER` requires the expected calls in any order and allows others."
+    - "Calls are compared by name and arguments, unless `ignore_args` is set."

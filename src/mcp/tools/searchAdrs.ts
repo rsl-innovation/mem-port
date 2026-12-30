@@ -63,6 +63,7 @@ export function registerSearchAdrs(server: McpServer, deps: ServerDeps): void {
           context: row.context,
           decision: row.decision,
           consequences: row.consequences,
+          alternatives: row.alternatives,
           status: row.status,
           tags: row.tags,
           score: row.score,

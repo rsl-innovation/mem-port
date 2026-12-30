@@ -215,7 +215,7 @@ export class PostgresAdrStore implements AdrStore {
     values.push(filter.limit);
 
     const { rows } = await this.q.query<Record<string, unknown>>(
-      `SELECT id, number, title, context, decision, consequences, status, tags,
+      `SELECT id, number, title, context, decision, consequences, alternatives, status, tags,
               1 - (embedding <=> $1::vector) AS score
        FROM ${this.s}.adr WHERE ${conditions.join(" AND ")}
        ORDER BY embedding <=> $1::vector LIMIT $${values.length}`,
@@ -229,6 +229,7 @@ export class PostgresAdrStore implements AdrStore {
       context: r.context as string,
       decision: r.decision as string,
       consequences: fromNullable(r.consequences as string | null),
+      alternatives: fromNullable(r.alternatives as string | null),
       status: r.status as string,
       tags: r.tags as string[],
       score: Number(r.score),
