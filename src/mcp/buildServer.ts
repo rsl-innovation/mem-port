@@ -33,7 +33,7 @@ Proactively call save_skill when you work out a non-obvious, reusable procedure 
 
 Proactively call save_adr when a consequential technical choice gets made — a library, a data model, a protocol, an accepted tradeoff — capturing the problem that forced it and the options rejected, not just the outcome. Use save_adr rather than save_memory for decisions like these; when a later decision reverses an earlier one, pass 'supersedes' so the chain stays intact instead of leaving two contradictory records.
 
-Proactively call search_memory at the start of a task that could be informed by prior context, search_skills at the start of a task that might already have a known procedure, and search_adrs before proposing an approach or re-litigating a technical choice — a superseded ADR still tells you what was already tried and why it was dropped. Check before assuming none of these exist.
+Call search_memory before you start exploring files or answering a question about a project, even when the code could answer it on its own: earlier sessions may have saved where things live, how they behave and what to watch out for. Call search_skills before a task that might already have a known procedure, and search_adrs before proposing an approach or re-litigating a technical choice — a superseded ADR still tells you what was already tried and why it was dropped. Check before assuming none of these exist.
 
 Don't save: information already derivable from the current codebase/files, one-off task state that's only relevant to this conversation, or anything the user has asked you not to keep.`;
 

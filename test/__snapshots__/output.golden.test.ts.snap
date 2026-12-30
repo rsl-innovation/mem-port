@@ -390,6 +390,7 @@ exports[`golden output > search_adrs 1`] = `
     "context": "Multi-tenant libraries need an isolated namespace per library-id.",
     "decision": "Adopt embedded SurrealDB, giving each library-id its own database.",
     "consequences": "One process to operate, but tenancy is a database-level concern.",
+    "alternatives": "Postgres with pgvector — rejected because it requires a server.",
     "status": "accepted",
     "tags": [
       "storage"

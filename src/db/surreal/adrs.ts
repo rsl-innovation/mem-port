@@ -249,7 +249,7 @@ export class SurrealAdrStore implements AdrStore {
     }
 
     const [rows] = await this.q.query<[Array<AdrRow & { score: number }>]>(
-      `SELECT id, number, title, context, decision, consequences, status, tags,
+      `SELECT id, number, title, context, decision, consequences, alternatives, status, tags,
               vector::similarity::cosine(embedding, $queryVector) AS score
        FROM adr
        WHERE ${conditions.join(" AND ")}
@@ -265,6 +265,7 @@ export class SurrealAdrStore implements AdrStore {
       context: row.context,
       decision: row.decision,
       consequences: row.consequences,
+      alternatives: row.alternatives,
       status: row.status,
       tags: row.tags,
       score: row.score,
